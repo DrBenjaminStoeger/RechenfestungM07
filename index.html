@@ -1,0 +1,2299 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Die Rechenfestung – Escape the Numbers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-deep:#12161d;
+  --bg-deep-2:#191f29;
+  --bg-panel:#1e2632;
+  --bg-panel-2:#252f3d;
+  --bg-panel-light:#2c3849;
+  --border-rune: rgba(227,165,66,0.32);
+  --border-rune-strong: rgba(227,165,66,0.65);
+  --gold:#e3a542;
+  --gold-bright:#f4c469;
+  --gold-dim:#a97a2f;
+  --teal:#45c7b8;
+  --teal-dim:#2d8c81;
+  --red:#e15353;
+  --red-dim:#a83c3c;
+  --parchment:#f1e8d6;
+  --muted:#98a3b5;
+  --muted-2:#6c7789;
+  --shadow-deep: 0 10px 30px rgba(0,0,0,0.45);
+  --radius: 14px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(69,199,184,0.09), transparent 55%),
+    radial-gradient(ellipse at 100% 0%, rgba(227,165,66,0.08), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+    linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-deep-2) 100%);
+  color:var(--parchment);
+  font-family:'Nunito', sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.display{font-family:'Cinzel', serif; letter-spacing:0.02em;}
+.mono{font-family:'Space Mono', monospace;}
+::selection{background:var(--gold-dim); color:#12161d;}
+a{color:var(--teal);}
+button{font-family:inherit;}
+:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+}
+
+#app{max-width:920px; margin:0 auto; padding:18px 16px 60px; min-height:100vh;}
+
+/* ---------- generic ---------- */
+.panel{
+  background:linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-panel-2) 100%);
+  border:1px solid var(--border-rune);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow-deep);
+}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:13px 22px; border-radius:10px; border:1px solid transparent;
+  font-weight:800; font-size:15px; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  font-family:'Nunito',sans-serif;
+}
+.btn:active{transform:scale(0.97);}
+.btn-primary{background:linear-gradient(180deg,var(--gold-bright),var(--gold)); color:#241a06; box-shadow:0 4px 0 var(--gold-dim), 0 6px 16px rgba(227,165,66,0.25);}
+.btn-primary:hover{filter:brightness(1.06);}
+.btn-secondary{background:var(--bg-panel-light); color:var(--parchment); border:1px solid var(--border-rune-strong);}
+.btn-secondary:hover{border-color:var(--gold-bright);}
+.btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--muted-2);}
+.btn-ghost:hover{color:var(--parchment); border-color:var(--parchment);}
+.btn-danger{background:linear-gradient(180deg,#ec6a6a,var(--red)); color:#2a0d0d; box-shadow:0 4px 0 var(--red-dim);}
+.btn:disabled{opacity:0.4; cursor:not-allowed; filter:grayscale(0.4);}
+.btn-block{width:100%;}
+.row{display:flex; gap:10px; flex-wrap:wrap;}
+.center{text-align:center;}
+.muted{color:var(--muted);}
+.small{font-size:13px;}
+.hidden{display:none !important;}
+
+/* ---------- loading ---------- */
+.loading-screen{min-height:80vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;}
+.torch-loader{width:64px;height:64px;border-radius:50%;border:4px solid var(--border-rune); border-top-color:var(--gold-bright); animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- start screen ---------- */
+.start-hero{padding:48px 22px 36px; text-align:center; position:relative; overflow:hidden;}
+.start-hero::before{
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(circle at 50% 0%, rgba(227,165,66,0.14), transparent 60%);
+  pointer-events:none;
+}
+.eyebrow{color:var(--gold-bright); text-transform:uppercase; letter-spacing:0.25em; font-size:12px; font-weight:700; margin-bottom:14px;}
+.start-hero h1{font-size:clamp(28px,6vw,44px); margin:0 0 10px; color:var(--parchment); text-shadow:0 2px 18px rgba(227,165,66,0.25);}
+.start-hero p.lead{color:var(--muted); font-size:16px; max-width:520px; margin:0 auto 26px; line-height:1.6;}
+.rune-divider{display:flex; align-items:center; gap:10px; justify-content:center; margin:22px 0; color:var(--gold-dim);}
+.rune-divider::before,.rune-divider::after{content:''; height:1px; width:60px; background:linear-gradient(90deg, transparent, var(--border-rune-strong), transparent);}
+.name-input-wrap{max-width:340px; margin:0 auto 20px;}
+input[type=text].name-field{
+  width:100%; padding:14px 16px; border-radius:10px; border:1px solid var(--border-rune-strong);
+  background:var(--bg-deep); color:var(--parchment); font-size:16px; text-align:center; font-family:'Cinzel',serif;
+}
+input[type=text].name-field::placeholder{color:var(--muted-2);}
+
+.feature-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; max-width:560px; margin:30px auto 0; text-align:left;}
+.feature-card{padding:14px; border-radius:10px; background:var(--bg-panel-light); border:1px solid var(--border-rune);}
+.feature-card .ico{font-size:22px;}
+.feature-card h4{margin:8px 0 4px; font-size:13px; color:var(--parchment); font-family:'Nunito'; font-weight:800;}
+.feature-card p{margin:0; font-size:12px; color:var(--muted); line-height:1.4;}
+@media (max-width:640px){.feature-grid{grid-template-columns:1fr;}}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; margin-bottom:18px; flex-wrap:wrap;}
+.topbar .player{display:flex; align-items:center; gap:10px;}
+.player-badge{width:38px;height:38px;border-radius:50%; background:linear-gradient(160deg,var(--gold-bright),var(--gold-dim)); display:flex;align-items:center;justify-content:center; font-family:'Cinzel'; font-weight:700; color:#241a06; flex-shrink:0;}
+.player-name{font-family:'Cinzel'; font-weight:700; font-size:15px;}
+.stat-pill{display:flex; align-items:center; gap:6px; background:var(--bg-panel-light); border:1px solid var(--border-rune); border-radius:20px; padding:7px 13px; font-size:13px; font-weight:800;}
+.stat-pill .ico{font-size:14px;}
+.icon-btn{width:38px;height:38px;border-radius:50%; background:var(--bg-panel-light); border:1px solid var(--border-rune); color:var(--parchment); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px;}
+.icon-btn:hover{border-color:var(--gold-bright);}
+
+/* ---------- hub / map ---------- */
+.hub-title{text-align:center; margin:6px 0 4px;}
+.hub-title h2{font-size:22px; margin:0;}
+.hub-title p{color:var(--muted); font-size:13px; margin:6px 0 0;}
+.overall-progress{max-width:420px; margin:18px auto 30px;}
+.bar-track{height:10px; border-radius:8px; background:var(--bg-panel-light); overflow:hidden; border:1px solid var(--border-rune);}
+.bar-fill{height:100%; background:linear-gradient(90deg,var(--teal-dim),var(--teal)); border-radius:8px; transition:width .6s ease;}
+.bar-label{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:5px;}
+
+.chamber-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:0 0 22px;}
+@media (max-width:720px){.chamber-grid{grid-template-columns:1fr;}}
+.chamber-card{padding:20px 16px; text-align:center; cursor:pointer; position:relative; transition:transform .15s ease, border-color .15s ease;}
+.chamber-card:hover{transform:translateY(-3px); border-color:var(--gold-bright);}
+.chamber-card.locked{cursor:not-allowed; opacity:0.55;}
+.chamber-card.locked:hover{transform:none; border-color:var(--border-rune);}
+.chamber-card.completed{border-color:var(--gold-bright); box-shadow:0 0 0 1px var(--gold-bright), var(--shadow-deep);}
+.chamber-ring{width:78px;height:78px; border-radius:50%; margin:0 auto 12px; display:flex; align-items:center; justify-content:center; position:relative;}
+.chamber-ring .ico{font-size:30px; z-index:2;}
+.chamber-ring svg{position:absolute; inset:0; transform:rotate(-90deg);}
+.chamber-card h3{font-size:16px; margin:0 0 4px;}
+.chamber-card .sub{font-size:12px; color:var(--muted); margin:0 0 10px; min-height:32px;}
+.tier-dots{display:flex; gap:5px; justify-content:center;}
+.tier-dot{width:9px;height:9px;border-radius:50%; background:var(--bg-deep); border:1px solid var(--border-rune-strong);}
+.tier-dot.done{background:var(--gold-bright); border-color:var(--gold-bright);}
+.tier-dot.current{background:var(--teal); border-color:var(--teal);}
+.lock-overlay{position:absolute; top:10px; right:10px; font-size:16px; opacity:0.7;}
+.key-chip{position:absolute; top:10px; left:10px; font-size:16px;}
+
+.final-gate{margin:6px 0 24px; padding:24px; text-align:center; border-color:var(--gold-bright); position:relative; overflow:hidden;}
+.final-gate::before{content:''; position:absolute; inset:0; background:radial-gradient(circle at 50% 0%, rgba(227,165,66,0.18), transparent 65%); pointer-events:none;}
+.final-gate h3{margin:6px 0 6px; font-size:19px;}
+.final-gate p{color:var(--muted); font-size:13px; margin:0 0 16px;}
+
+.hub-actions{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px;}
+
+/* ---------- chamber (problem) screen ---------- */
+.chamber-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;}
+.chamber-header .title{display:flex; align-items:center; gap:10px;}
+.chamber-header .title .ico{font-size:26px;}
+.chamber-header h2{margin:0; font-size:19px;}
+.chamber-header .tier-label{font-size:12px; color:var(--muted); margin-top:2px;}
+.progress-mini{display:flex; gap:5px;}
+.progress-mini .dot{width:11px;height:11px;border-radius:50%; background:var(--bg-panel-light); border:1px solid var(--border-rune-strong);}
+.progress-mini .dot.filled{background:var(--teal); border-color:var(--teal);}
+
+.problem-panel{padding:26px 22px; margin-bottom:16px;}
+.problem-instr{font-size:12px; text-transform:uppercase; letter-spacing:0.12em; color:var(--gold-bright); font-weight:800; margin-bottom:10px;}
+.problem-prompt{font-size:16px; line-height:1.6; margin-bottom:18px;}
+.equation-display{
+  font-family:'Space Mono', monospace; font-size:clamp(20px,5vw,28px); text-align:center; letter-spacing:0.03em;
+  background:var(--bg-deep); border:1px solid var(--border-rune-strong); border-radius:10px; padding:22px 14px; margin:14px 0 20px;
+  color:var(--gold-bright); word-break:break-word;
+}
+.answer-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+input.answer-field{
+  flex:1 1 160px; padding:14px 16px; border-radius:10px; border:1px solid var(--border-rune-strong);
+  background:var(--bg-deep); color:var(--parchment); font-size:18px; font-family:'Space Mono',monospace; text-align:center;
+}
+input.answer-field.wrong{animation:shake .4s ease;}
+input.answer-field.correct{border-color:var(--teal); box-shadow:0 0 0 3px rgba(69,199,184,0.25);}
+@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+
+.feedback-msg{margin-top:12px; padding:12px 14px; border-radius:10px; font-size:14px; font-weight:700; display:none;}
+.feedback-msg.show{display:block;}
+.feedback-msg.ok{background:rgba(69,199,184,0.12); border:1px solid var(--teal); color:var(--teal);}
+.feedback-msg.bad{background:rgba(225,83,83,0.1); border:1px solid var(--red-dim); color:#f19c9c;}
+
+.hints-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
+.hint-btn{padding:9px 14px; border-radius:8px; font-size:12px; font-weight:700; background:var(--bg-panel-light); border:1px dashed var(--border-rune-strong); color:var(--muted); cursor:pointer;}
+.hint-btn:hover{color:var(--gold-bright); border-color:var(--gold-bright);}
+.hint-btn:disabled{opacity:0.35; cursor:default;}
+.hint-box{margin-top:10px; padding:12px 14px; border-radius:10px; background:rgba(227,165,66,0.08); border:1px solid var(--border-rune); font-size:13px; line-height:1.5; color:var(--parchment);}
+.hint-box .hn{color:var(--gold-bright); font-weight:800; margin-right:6px;}
+
+.chamber-footer{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;}
+
+/* ---------- lock animation overlay ---------- */
+.lock-overlay-full{
+  position:fixed; inset:0; background:rgba(10,12,16,0.82); display:flex; align-items:center; justify-content:center;
+  z-index:200; flex-direction:column; gap:16px; text-align:center; padding:20px;
+}
+.lock-dial{width:120px;height:120px; position:relative;}
+.lock-dial svg{width:100%;height:100%; animation:rotateLock 1.1s cubic-bezier(.2,.9,.3,1);}
+@keyframes rotateLock{0%{transform:rotate(0deg);}100%{transform:rotate(300deg);}}
+.lock-overlay-full h3{margin:0; font-size:22px; color:var(--gold-bright);}
+.lock-overlay-full p{margin:0; color:var(--muted); max-width:320px;}
+.key-fly{font-size:38px; animation:keyPop .9s ease;}
+@keyframes keyPop{0%{transform:scale(0) rotate(-30deg); opacity:0;}60%{transform:scale(1.2) rotate(8deg); opacity:1;}100%{transform:scale(1) rotate(0deg);}}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:300;
+  background:linear-gradient(180deg,var(--bg-panel-light),var(--bg-panel)); border:1px solid var(--gold-bright);
+  border-radius:12px; padding:12px 18px; display:flex; align-items:center; gap:10px; box-shadow:var(--shadow-deep);
+  animation:floatUp 3.2s ease forwards;
+}
+@keyframes floatUp{0%{opacity:0; transform:translate(-50%,-10px);}10%{opacity:1; transform:translate(-50%,0);}85%{opacity:1;}100%{opacity:0; transform:translate(-50%,-16px);}}
+.toast .ico{font-size:22px;}
+.toast .txt b{display:block; font-size:13px; color:var(--gold-bright);}
+.toast .txt span{font-size:12px; color:var(--muted);}
+
+/* ---------- modal ---------- */
+.modal-backdrop{position:fixed; inset:0; background:rgba(8,10,13,0.72); z-index:250; display:flex; align-items:center; justify-content:center; padding:16px;}
+.modal-box{max-width:420px; width:100%; padding:24px; text-align:center;}
+.modal-box h3{margin:0 0 10px;}
+.modal-box p{color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 18px;}
+
+/* ---------- cards (Spickzettel) ---------- */
+.cards-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+.flip-card{perspective:1200px; height:260px; cursor:pointer;}
+.flip-inner{position:relative; width:100%; height:100%; transition:transform .55s cubic-bezier(.2,.9,.3,1); transform-style:preserve-3d;}
+.flip-card.flipped .flip-inner{transform:rotateY(180deg);}
+.flip-face{position:absolute; inset:0; backface-visibility:hidden; border-radius:var(--radius); border:1px solid var(--border-rune-strong); padding:20px; overflow-y:auto;}
+.flip-front{background:linear-gradient(160deg,var(--bg-panel-light),var(--bg-panel)); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;}
+.flip-front .ico{font-size:34px; margin-bottom:10px;}
+.flip-front h4{margin:0 0 8px; font-size:16px;}
+.flip-front span{font-size:12px; color:var(--muted);}
+.flip-back{background:var(--bg-deep); transform:rotateY(180deg); font-size:13px; line-height:1.55;}
+.flip-back h4{margin:0 0 10px; color:var(--gold-bright); font-size:14px;}
+.flip-back ol,.flip-back ul{margin:0 0 10px; padding-left:18px;}
+.flip-back .formula{font-family:'Space Mono',monospace; background:var(--bg-panel-light); padding:8px 10px; border-radius:8px; margin:8px 0; text-align:center; color:var(--teal);}
+
+/* ---------- battle mode ---------- */
+.battle-setup-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px;}
+@media (max-width:560px){.battle-setup-grid{grid-template-columns:1fr;}}
+.battle-vs{display:flex; align-items:center; justify-content:center; gap:14px; margin:20px 0;}
+.battle-vs .side{flex:1; text-align:center;}
+.battle-vs .vs-badge{font-family:'Cinzel'; font-weight:800; color:var(--red); font-size:18px;}
+.hp-wrap{margin-top:8px;}
+.hp-bar-track{height:14px; border-radius:8px; background:var(--bg-panel-light); overflow:hidden; border:1px solid var(--border-rune);}
+.hp-bar-fill{height:100%; border-radius:8px; transition:width .5s ease;}
+.hp-bar-fill.p1{background:linear-gradient(90deg,var(--teal-dim),var(--teal));}
+.hp-bar-fill.p2{background:linear-gradient(90deg,#c9605f,var(--red));}
+.hp-label{font-size:12px; color:var(--muted); margin-top:4px;}
+
+.pass-screen{padding:50px 22px; text-align:center;}
+.pass-screen .ico{font-size:44px; margin-bottom:16px;}
+.pass-screen h3{margin:0 0 8px;}
+.pass-screen p{color:var(--muted); margin:0 0 22px;}
+
+.duel-timer{font-family:'Space Mono'; font-size:15px; color:var(--gold-bright); text-align:center; margin-bottom:10px;}
+.reveal-compare{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0;}
+.reveal-card{padding:14px; border-radius:10px; background:var(--bg-panel-light); border:1px solid var(--border-rune); text-align:center;}
+.reveal-card.correct{border-color:var(--teal);}
+.reveal-card.wrong{border-color:var(--red-dim);}
+.reveal-card .name{font-weight:800; margin-bottom:6px; font-size:13px;}
+.reveal-card .val{font-family:'Space Mono'; font-size:16px;}
+.reveal-card .dmg{font-size:12px; color:var(--gold-bright); margin-top:6px;}
+
+/* ---------- endgame ---------- */
+.ending-panel{padding:40px 24px; text-align:center;}
+.ending-panel .big-ico{font-size:56px; margin-bottom:14px;}
+.stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; max-width:400px; margin:22px auto;}
+.stat-box{padding:12px; border-radius:10px; background:var(--bg-panel-light); border:1px solid var(--border-rune);}
+.stat-box .num{font-family:'Cinzel'; font-weight:800; font-size:20px; color:var(--gold-bright);}
+.stat-box .lab{font-size:11px; color:var(--muted); margin-top:2px;}
+
+.badge-shelf{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:18px;}
+.badge-item{width:70px; display:flex; flex-direction:column; align-items:center; gap:4px; opacity:0.3;}
+.badge-item.earned{opacity:1;}
+.badge-item .bico{width:46px;height:46px;border-radius:50%; background:var(--bg-panel-light); border:1px solid var(--border-rune-strong); display:flex; align-items:center; justify-content:center; font-size:20px;}
+.badge-item.earned .bico{border-color:var(--gold-bright); background:linear-gradient(160deg,rgba(227,165,66,0.25),transparent);}
+.badge-item .blabel{font-size:9.5px; text-align:center; color:var(--muted); line-height:1.2;}
+
+/* ---------- fractions in equation display ---------- */
+.frac{display:inline-flex; flex-direction:column; vertical-align:middle; margin:0 4px; text-align:center; line-height:1;}
+.frac .fnum{display:block; padding:0 6px 4px; border-bottom:2px solid currentColor; font-size:0.6em;}
+.frac .fden{display:block; padding:4px 6px 0; font-size:0.6em;}
+.equation-display{line-height:1.5; padding:28px 14px;}
+
+/* ---------- fraction answer input ---------- */
+.answer-input-wrap{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.frac-input{display:inline-flex; flex-direction:column; align-items:center; margin:0 2px;}
+.frac-input input{width:76px; padding:9px 6px; border-radius:8px; border:1px solid var(--border-rune-strong); background:var(--bg-deep); color:var(--parchment); font-family:'Space Mono',monospace; text-align:center; font-size:16px;}
+.frac-input-bar{width:76px; height:2px; background:var(--parchment); margin:5px 0;}
+.frac-input input.wrong{animation:shake .4s ease;}
+.frac-input input.correct{border-color:var(--teal); box-shadow:0 0 0 3px rgba(69,199,184,0.25);}
+.answer-mode-btn{padding:10px 12px; border-radius:8px; font-size:12px; font-weight:700; background:var(--bg-panel-light); border:1px solid var(--border-rune-strong); color:var(--muted); cursor:pointer; white-space:nowrap;}
+.answer-mode-btn:hover{color:var(--gold-bright); border-color:var(--gold-bright);}
+
+/* ---------- teacher mode ---------- */
+.icon-btn.active{border-color:var(--gold-bright); box-shadow:0 0 0 2px rgba(227,165,66,0.3);}
+.teacher-solution{border-color:var(--teal) !important; background:rgba(69,199,184,0.1) !important;}
+.teacher-solution .hn{color:var(--teal) !important;}
+
+/* ---------- battle timer ---------- */
+.battle-timer-wrap{max-width:320px; margin:0 auto 16px;}
+.battle-timer-num{text-align:center; font-family:'Space Mono',monospace; font-size:20px; color:var(--gold-bright); margin-bottom:6px;}
+.battle-timer-num.danger{color:var(--red);}
+.bar-fill.danger{background:linear-gradient(90deg,#c9605f,var(--red));}
+
+/* ---------- certificate / reward ---------- */
+.certificate{border:3px double var(--gold-bright); position:relative; padding:36px 24px;}
+.certificate::before{content:'✦'; position:absolute; top:12px; left:16px; color:var(--gold-bright); font-size:18px;}
+.certificate::after{content:'✦'; position:absolute; top:12px; right:16px; color:var(--gold-bright); font-size:18px;}
+.cert-code{font-family:'Space Mono',monospace; letter-spacing:0.15em; font-size:19px; color:var(--gold-bright); background:var(--bg-deep); border:1px dashed var(--border-rune-strong); border-radius:8px; padding:12px 18px; display:inline-block; margin-top:16px;}
+.cert-sub{font-size:12px; color:var(--muted); margin-top:8px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function randChoice(arr){ return arr[randInt(0,arr.length-1)]; }
+function nonZeroRandInt(min,max){ let v=0; while(v===0){ v=randInt(min,max); } return v; }
+function fmtNum(n){
+  let r = Math.round(n*100)/100;
+  if(Object.is(r,-0)) r = 0;
+  let s = (Math.abs(r - Math.round(r)) < 1e-9) ? Math.round(r).toString() : r.toFixed(2).replace(/0$/,'').replace(/\.$/,'');
+  return s.replace('.', ',');
+}
+function pm(n){ if(n===0) return ''; return n>0 ? ` + ${fmtNum(n)}` : ` − ${fmtNum(Math.abs(n))}`; }
+function coefx(a){ if(a===1) return 'x'; if(a===-1) return '-x'; return `${fmtNum(a)}x`; }
+function bracketPrefix(a){ if(a===1) return ''; if(a===-1) return '-'; return `${fmtNum(a)}`; }
+function parseAnswer(raw){
+  if(raw==null) return NaN;
+  let s = raw.trim().replace(/\s+/g,'').replace(',', '.');
+  if(s==='') return NaN;
+  if(s.includes('/')){
+    const parts = s.split('/');
+    if(parts.length===2){
+      const n=parseFloat(parts[0]), d=parseFloat(parts[1]);
+      if(!isNaN(n) && !isNaN(d) && d!==0) return n/d;
+      return NaN;
+    }
+  }
+  return parseFloat(s);
+}
+function isCorrectAnswer(userVal, answerVal){
+  if(isNaN(userVal)) return false;
+  return Math.abs(userVal-answerVal) < 0.06;
+}
+function esc(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- rational number helpers (for "echte Brüche") ---------- */
+function gcdInt(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; }
+function rSimplify(num, den){
+  if(den<0){ num=-num; den=-den; }
+  const g = gcdInt(num,den) || 1;
+  return {num: num/g, den: den/g};
+}
+function rFromInt(n){ return {num:n, den:1}; }
+function rAdd(a,b){ return rSimplify(a.num*b.den + b.num*a.den, a.den*b.den); }
+function rSub(a,b){ return rSimplify(a.num*b.den - b.num*a.den, a.den*b.den); }
+function rMul(a,b){ return rSimplify(a.num*b.num, a.den*b.den); }
+function rEq(a,b){ return a.num*b.den === b.num*a.den; }
+function rToFloat(r){ return r.num/r.den; }
+
+/* ---------- fraction display in equations (consequent Bruchdarstellung) ---------- */
+function fracHTML(num, den){
+  return `<span class="frac"><span class="fnum">${num}</span><span class="fden">${den}</span></span>`;
+}
+function fracExprHTML(exprHTML, den){
+  return `<span class="frac"><span class="fnum">${exprHTML}</span><span class="fden">${den}</span></span>`;
+}
+// leading coefficient term as fraction*x, e.g. (2/3)x, or plain "5x" / "-x" for integers
+function coefxFrac(r){
+  if(r.den===1) return coefx(r.num);
+  const sign = r.num<0 ? '-' : '';
+  const an = Math.abs(r.num);
+  return `${sign}${fracHTML(an, r.den)}x`;
+}
+// constant term appended after another term: " + 3/4" / " − 5" / '' if zero
+function pmFrac(r){
+  if(r.num===0) return '';
+  if(r.den===1) return pm(r.num);
+  const sign = r.num<0 ? ' − ' : ' + ';
+  const an = Math.abs(r.num);
+  return `${sign}${fracHTML(an, r.den)}`;
+}
+function fracAnswerText(r){
+  if(!r || r.den===1) return fmtNum(r ? r.num : 0);
+  return `${r.num}/${r.den}`;
+}
+// fraction coefficient directly before a bracket, e.g. (2/3)(x + 4)
+function bracketPrefixFrac(r){
+  if(r.den===1) return bracketPrefix(r.num);
+  const sign = r.num<0 ? '-' : '';
+  return `${sign}${fracHTML(Math.abs(r.num), r.den)}`;
+}
+
+/* ---------- anti-repeat context picker (paarweise unterschiedliche Kontexte) ---------- */
+function pickVariant(poolKey, arr){
+  if(!rt.lastVariant) rt.lastVariant = {};
+  if(arr.length===1) return arr[0];
+  let idx = randInt(0, arr.length-1);
+  let tries = 0;
+  while(idx===rt.lastVariant[poolKey] && tries<12){ idx = randInt(0, arr.length-1); tries++; }
+  rt.lastVariant[poolKey] = idx;
+  return arr[idx];
+}
+
+/* ---------- answer input: supports decimal AND fraction entry ---------- */
+function answerInputHTML(idPrefix){
+  const mode = rt.answerMode || 'decimal';
+  if(mode==='fraction'){
+    return `<div class="answer-input-wrap">
+      <div class="frac-input">
+        <input type="text" inputmode="text" id="${idPrefix}Num" placeholder="Zähler" autocomplete="off">
+        <div class="frac-input-bar"></div>
+        <input type="text" inputmode="text" id="${idPrefix}Den" placeholder="Nenner" value="1" autocomplete="off">
+      </div>
+      <button type="button" class="answer-mode-btn" data-action="toggleAnswerMode">🔢 Dezimalzahl statt Bruch</button>
+    </div>`;
+  }
+  return `<div class="answer-input-wrap">
+    <input type="text" inputmode="decimal" class="answer-field" id="${idPrefix}" placeholder="x = ?" autocomplete="off">
+    <button type="button" class="answer-mode-btn" data-action="toggleAnswerMode">➗ Als Bruch eingeben</button>
+  </div>`;
+}
+function readAnswerValue(idPrefix){
+  const mode = rt.answerMode || 'decimal';
+  if(mode==='fraction'){
+    const numEl = document.getElementById(idPrefix+'Num');
+    const denEl = document.getElementById(idPrefix+'Den');
+    if(!numEl || !denEl) return NaN;
+    const n = parseAnswer(numEl.value);
+    const dRaw = denEl.value.trim()==='' ? '1' : denEl.value;
+    const d = parseAnswer(dRaw);
+    if(isNaN(n) || isNaN(d) || d===0) return NaN;
+    return n/d;
+  }
+  const el = document.getElementById(idPrefix);
+  if(!el) return NaN;
+  return parseAnswer(el.value);
+}
+function markAnswerFields(idPrefix, cls){
+  const mode = rt.answerMode || 'decimal';
+  if(mode==='fraction'){
+    const numEl = document.getElementById(idPrefix+'Num');
+    const denEl = document.getElementById(idPrefix+'Den');
+    [numEl,denEl].forEach(el=>{ if(!el) return; el.classList.remove('wrong','correct'); if(cls) el.classList.add(cls); });
+    if(cls==='wrong'){ setTimeout(()=>{ [numEl,denEl].forEach(el=>el && el.classList.remove('wrong')); }, 400); }
+  } else {
+    const el = document.getElementById(idPrefix);
+    if(!el) return;
+    el.classList.remove('wrong','correct');
+    if(cls) el.classList.add(cls);
+    if(cls==='wrong'){ setTimeout(()=>el.classList.remove('wrong'), 400); }
+  }
+}
+function focusAnswerField(idPrefix){
+  const mode = rt.answerMode || 'decimal';
+  const el = document.getElementById(mode==='fraction' ? idPrefix+'Num' : idPrefix);
+  if(el) el.focus();
+}
+function toggleAnswerMode(){
+  rt.answerMode = (rt.answerMode==='fraction') ? 'decimal' : 'fraction';
+  render();
+}
+function bindAnswerEnter(idPrefix, submitFn){
+  const mode = rt.answerMode || 'decimal';
+  const ids = mode==='fraction' ? [idPrefix+'Num', idPrefix+'Den'] : [idPrefix];
+  ids.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener('keydown', e=>{ if(e.key==='Enter') submitFn(); });
+  });
+}
+
+/* ============================================================
+   QUESTION GENERATORS — GLEICHUNGEN (linear equations)
+   ============================================================ */
+function genEqTier1(){
+  const subtype = randChoice(['add','mul','div']);
+  let x0,a,b,eq,hints;
+  if(subtype==='add'){
+    a = nonZeroRandInt(-15,15);
+    x0 = randInt(-15,15);
+    b = x0+a;
+    eq = `x${pm(a)} = ${b}`;
+    hints = [
+      `Isoliere x, indem du die Gegenoperation zur ${a>0?'Addition':'Subtraktion'} von ${Math.abs(a)} anwendest.`,
+      `Rechne auf beiden Seiten der Gleichung ${a>0? '− '+a : '+ '+Math.abs(a)}.`,
+      `Es folgt: x = ${b} ${a>0?'−':'+'} ${Math.abs(a)}. Berechne das Ergebnis.`
+    ];
+  } else if(subtype==='mul'){
+    a = nonZeroRandInt(-9,9); while(Math.abs(a)===1){ a = nonZeroRandInt(-9,9); }
+    x0 = randInt(-12,12);
+    b = a*x0;
+    eq = `${coefx(a)} = ${b}`;
+    hints = [
+      `Isoliere x, indem du beide Seiten durch den Koeffizienten von x teilst.`,
+      `Teile beide Seiten durch ${a}.`,
+      `x = ${b} : (${a}). Berechne das Ergebnis.`
+    ];
+  } else {
+    a = randInt(2,9);
+    const k = randInt(-9,9);
+    x0 = a*k; b = k;
+    eq = `${fracExprHTML('x', a)} = ${b}`;
+    hints = [
+      `Isoliere x, indem du beide Seiten mit dem Nenner des Bruchs multiplizierst.`,
+      `Multipliziere beide Seiten mit ${a}.`,
+      `x = ${b} · ${a}. Berechne das Ergebnis.`
+    ];
+  }
+  return {eq, answer:x0, hints};
+}
+function genEqTier2(){
+  const subtype = randChoice(['linear','divlinear']);
+  let a,b,c,x0,eq,hints,k;
+  if(subtype==='linear'){
+    a = nonZeroRandInt(-9,9); while(Math.abs(a)===1){ a = nonZeroRandInt(-9,9); }
+    x0 = randInt(-12,12);
+    b = randInt(-20,20);
+    c = a*x0+b;
+    eq = `${coefx(a)}${pm(b)} = ${c}`;
+    hints = [
+      `Bringe zuerst die Zahl ohne x auf die andere Seite der Gleichung.`,
+      `Rechne auf beiden Seiten ${b>0?'− '+b:'+ '+Math.abs(b)}. Du erhältst ${coefx(a)} = ${c-b}.`,
+      `Teile beide Seiten durch ${a}: x = ${c-b} : (${a}).`
+    ];
+  } else {
+    a = randInt(2,8); k = randInt(-9,9);
+    x0 = a*k; b = randInt(-15,15); c = k+b;
+    eq = `${fracExprHTML('x', a)}${pm(b)} = ${c}`;
+    hints = [
+      `Bringe zuerst die Zahl ohne x auf die andere Seite der Gleichung.`,
+      `Rechne auf beiden Seiten ${b>0?'− '+b:'+ '+Math.abs(b)}. Du erhältst x/${a} = ${c-b}.`,
+      `Multipliziere beide Seiten mit ${a}: x = ${c-b} · ${a}.`
+    ];
+  }
+  return {eq, answer:x0, hints};
+}
+function genEqTier3(){
+  const useDecimal = randChoice([false,false,true]);
+  let a,c;
+  if(useDecimal){
+    const decChoices=[0.5,1.5,2.5,3.5,-0.5,-1.5,-2.5,-3.5,4.5,-4.5];
+    a = randChoice(decChoices);
+    c = randChoice(decChoices); while(Math.abs(c-a)<0.01){ c = randChoice(decChoices); }
+  } else {
+    a = nonZeroRandInt(-9,9); while(Math.abs(a)===1){ a = nonZeroRandInt(-9,9); }
+    c = nonZeroRandInt(-9,9); while(c===a || Math.abs(c)===1){ c = nonZeroRandInt(-9,9); }
+  }
+  let x0 = randInt(-12,12);
+  let b = randInt(-20,20);
+  let d = Math.round(((a-c)*x0+b)*10)/10;
+  if(b===0 && d===0){ b = nonZeroRandInt(-20,20); d = Math.round(((a-c)*x0+b)*10)/10; }
+  let eq = `${coefx(a)}${pm(b)} = ${coefx(c)}${pm(d)}`;
+  let hints = [
+    `Bringe alle x-Terme auf eine Seite: Rechne auf beiden Seiten ${c>0? '− '+fmtNum(c)+'x' : '+ '+fmtNum(Math.abs(c))+'x'}.`,
+    `Du erhältst ${coefx(a-c)}${pm(b)} = ${fmtNum(d)}. Bringe nun ${fmtNum(b)} auf die andere Seite.`,
+    `Es folgt ${coefx(a-c)} = ${fmtNum(d-b)}. Teile durch ${fmtNum(a-c)}, um x zu erhalten.`
+  ];
+  return {eq, answer:x0, hints};
+}
+function genEqTier4(){
+  const subtype = randChoice(['bracketLinear','doubleBracket','fractionBracket','bracketDecimal']);
+  let eq, x0, hints;
+  if(subtype==='bracketLinear'){
+    let a = nonZeroRandInt(-7,7);
+    let b = randInt(-10,10);
+    let c = nonZeroRandInt(-7,7); while(c===a){ c = nonZeroRandInt(-7,7); }
+    x0 = randInt(-10,10);
+    let d = a*(x0+b) - c*x0;
+    if(b===0 && d===0){ b = nonZeroRandInt(-10,10); d = a*(x0+b) - c*x0; }
+    eq = `${bracketPrefix(a)}(x${pm(b)}) = ${coefx(c)}${pm(d)}`;
+    hints = [
+      `Löse zuerst die Klammer auf: Multipliziere ${a} mit jedem Glied in der Klammer.`,
+      `Du erhältst ${coefx(a)}${pm(a*b)} = ${coefx(c)}${pm(d)}. Bringe die x-Terme auf eine, die Zahlen auf die andere Seite.`,
+      `Es folgt ${coefx(a-c)} = ${d-a*b}. Teile durch ${a-c}, um x zu erhalten.`
+    ];
+  } else if(subtype==='doubleBracket'){
+    let a = nonZeroRandInt(-6,6);
+    let b = randInt(-10,10);
+    let c = nonZeroRandInt(-6,6);
+    let d = randInt(-10,10);
+    while(a+c===0){ c = nonZeroRandInt(-6,6); }
+    x0 = randInt(-10,10);
+    let e = a*(x0+b) + c*(x0+d);
+    const term1 = `${bracketPrefix(a)}(x${pm(b)})`;
+    const joiner = c>=0 ? ' + ' : ' − ';
+    const term2 = `${bracketPrefix(Math.abs(c))}(x${pm(d)})`;
+    eq = `${term1}${joiner}${term2} = ${e}`;
+    hints = [
+      `Löse zuerst beide Klammern auf (multipliziere die Zahl vor der Klammer mit jedem Glied darin).`,
+      `Nach dem Zusammenfassen erhältst du ${coefx(a+c)}${pm(a*b+c*d)} = ${e}.`,
+      `Bringe ${a*b+c*d} auf die andere Seite und teile durch ${a+c}: x = ${e-(a*b+c*d)} : (${a+c}).`
+    ];
+  } else if(subtype==='bracketDecimal'){
+    const decChoices=[0.5,1.5,2.5,3.5,-0.5,-1.5,-2.5,-3.5];
+    let a = randChoice(decChoices);
+    let b = randInt(-10,10);
+    let c = nonZeroRandInt(-7,7);
+    x0 = randInt(-10,10);
+    let d = Math.round((a*(x0+b) - c*x0)*10)/10;
+    if(b===0 && d===0){ b = nonZeroRandInt(-10,10); d = Math.round((a*(x0+b) - c*x0)*10)/10; }
+    const ab = Math.round(a*b*10)/10;
+    eq = `${bracketPrefix(a)}(x${pm(b)}) = ${coefx(c)}${pm(d)}`;
+    hints = [
+      `Löse zuerst die Klammer auf: Multipliziere ${fmtNum(a)} mit jedem Glied in der Klammer.`,
+      `Du erhältst ${coefx(a)}${pm(ab)} = ${coefx(c)}${pm(d)}. Bringe die x-Terme auf eine, die Zahlen auf die andere Seite.`,
+      `Es folgt ${coefx(a-c)} = ${fmtNum(d-ab)}. Teile durch ${fmtNum(a-c)}, um x zu erhalten.`
+    ];
+  } else {
+    let a = randInt(-12,12);
+    let b = randInt(2,9);
+    let c = randInt(-8,8);
+    x0 = b*c - a;
+    eq = `${fracExprHTML('x'+pm(a), b)} = ${c}`;
+    hints = [
+      `Multipliziere zuerst beide Seiten mit dem Nenner ${b}, um die Klammer freizustellen.`,
+      `Du erhältst x${pm(a)} = ${b*c}.`,
+      `Rechne auf beiden Seiten ${a>0?'− '+a:'+ '+Math.abs(a)}: x = ${b*c} ${a>0?'−':'+'} ${Math.abs(a)}.`
+    ];
+  }
+  return {eq, answer:x0, hints};
+}
+function genEqTier5(){
+  const subtype = randChoice(['fracBothSides','fracBothSides','bracketFrac']);
+  const DENOMS = [2,3,4,5,6];
+  function randFrac(maxNum){ const den=randChoice(DENOMS); const num=nonZeroRandInt(-maxNum,maxNum); return rSimplify(num,den); }
+  function randTrueFrac(maxNum){ let r=randFrac(maxNum); let tries=0; while(r.den===1 && tries<15){ r=randFrac(maxNum); tries++; } return r; }
+  function randFracAllowZero(maxNum){ const den=randChoice(DENOMS); const num=randInt(-maxNum,maxNum); return rSimplify(num,den); }
+  let eq, hints, x0;
+  if(subtype==='fracBothSides'){
+    let A = randTrueFrac(8);
+    let C = randFrac(8);
+    let tries=0;
+    while(rEq(A,C) && tries<15){ C = randFrac(8); tries++; }
+    const yDen = randChoice([1,2,3,4]);
+    const yNum = randInt(-6,6);
+    x0 = rSimplify(yNum, yDen);
+    let B = randFracAllowZero(6);
+    let D = rAdd(rMul(rSub(A,C), x0), B);
+    if(B.num===0 && D.num===0){ B = randFrac(6); D = rAdd(rMul(rSub(A,C), x0), B); }
+    eq = `${coefxFrac(A)}${pmFrac(B)} = ${coefxFrac(C)}${pmFrac(D)}`;
+    hints = [
+      `Gehe wie gewohnt vor: Bringe alle x-Terme auf eine Seite und alle Zahlen auf die andere Seite – auch wenn die Koeffizienten Brüche sind.`,
+      `Fasse die x-Terme zusammen: Der neue Koeffizient von x ist ${coefxFrac(rSub(A,C))}. Fasse ebenso die Zahlen auf der anderen Seite zusammen.`,
+      `Um x zu isolieren, teile durch den Bruch vor x – das entspricht einer Multiplikation mit dessen Kehrbruch.`
+    ];
+  } else {
+    const A = randTrueFrac(6);
+    const c = randInt(-8,8);
+    const yDen = randChoice([1,2,3]);
+    const yNum = randInt(-6,6);
+    x0 = rSimplify(yNum, yDen);
+    const d = rMul(A, rAdd(x0, rFromInt(c)));
+    const dDisplay = d.den===1 ? `${d.num}` : `${d.num<0?'-':''}${fracHTML(Math.abs(d.num), d.den)}`;
+    const acProd = rMul(A, rFromInt(c));
+    eq = `${bracketPrefixFrac(A)}(x${pm(c)}) = ${dDisplay}`;
+    hints = [
+      `Löse zuerst die Klammer auf, indem du den Bruch vor der Klammer mit jedem Glied darin multiplizierst.`,
+      `Du erhältst ${coefxFrac(A)}${pmFrac(acProd)} = ${dDisplay}.`,
+      `Bringe die Zahl auf die andere Seite und teile durch den Bruchkoeffizienten (multipliziere mit dem Kehrbruch), um x zu erhalten.`
+    ];
+  }
+  return {eq, answer: rToFloat(x0), answerFrac: x0, hints};
+}
+function genEquationProblem(tier){
+  const gens=[genEqTier1,genEqTier2,genEqTier3,genEqTier4,genEqTier5];
+  const p = gens[tier]();
+  return {
+    kind:'equation',
+    prompt: tier===4 ? 'Löse die folgende Gleichung nach x auf. Gib deine Lösung als Bruch oder Dezimalzahl an.' : 'Löse die folgende Gleichung nach x auf.',
+    eq:p.eq,
+    answer:p.answer,
+    answerFrac: p.answerFrac || null,
+    hints:p.hints,
+    decimals:0
+  };
+}
+
+/* ============================================================
+   QUESTION GENERATORS — PROZENTRECHNUNG
+   ============================================================ */
+const PERCENTS=[5,10,12.5,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90];
+function gBase(){ return randInt(1,50)*40; }
+
+function genPercentTier1(){
+  const subtype = randChoice(['findW','findp']);
+  const G = gBase();
+  let p,W,prompt,answer,hints,decimals;
+  if(subtype==='findW'){
+    p = randChoice(PERCENTS);
+    W = G*p/100;
+    const ctx = pickVariant('pct1_findW', [
+      `Bei einer Schulsprecherwahl geben ${G} Schülerinnen und Schüler ihre Stimme ab. Kandidatin Mia erhält ${fmtNum(p)} % der Stimmen. Berechne, wie viele Stimmen sie erhält.`,
+      `Ein Sparkonto mit ${G} € wird für ein Jahr mit ${fmtNum(p)} % verzinst. Berechne die Höhe der Zinsen.`,
+      `Eine Jacke kostet ${G} €. Der Händler gewährt ${fmtNum(p)} % Rabatt. Berechne den Betrag, um den der Preis gesenkt wird.`,
+      `An einem Bahnhof fahren an einem Tag ${G} Züge ab. ${fmtNum(p)} % davon haben Verspätung. Berechne die Anzahl der verspäteten Züge.`,
+      `An einer Schule mit ${G} Schülerinnen und Schülern nehmen ${fmtNum(p)} % an der Mathe-AG teil. Berechne die Anzahl der teilnehmenden Kinder.`,
+      `Ein Landwirt erntet ${G} kg Äpfel. ${fmtNum(p)} % davon sind erste Wahl. Berechne die Menge an Äpfeln erster Wahl.`,
+      `Eine Bibliothek besitzt ${G} Bücher. ${fmtNum(p)} % davon sind aktuell ausgeliehen. Berechne die Anzahl der ausgeliehenen Bücher.`,
+      `Eine Gemeinde produziert ${G} kg Müll pro Woche. ${fmtNum(p)} % davon werden recycelt. Berechne die recycelte Menge.`,
+      `Ein Kinosaal hat ${G} Plätze. Bei einer Vorstellung sind ${fmtNum(p)} % der Plätze besetzt. Berechne die Anzahl der Besucher.`,
+      `Eine Restaurantrechnung beträgt ${G} €. Ein Gast gibt ${fmtNum(p)} % Trinkgeld. Berechne den Trinkgeldbetrag.`,
+      `Ein Onlineshop verzeichnet ${G} Bestellungen im Monat. ${fmtNum(p)} % davon werden zurückgeschickt. Berechne die Anzahl der Retouren.`,
+      `Ein Fußballverein hat ${G} Mitglieder. ${fmtNum(p)} % davon sind unter 18 Jahre alt. Berechne die Anzahl der minderjährigen Mitglieder.`
+    ]);
+    prompt = ctx;
+    answer = W;
+    decimals = (W%1===0)?0:2;
+    hints = [
+      `Nutze die Prozentgleichung: Grundwert · Prozentsatz = Prozentwert.`,
+      `Setze ein: ${G} · ${fmtNum(p)} % = ${G} · ${fmtNum(p)} : 100.`,
+      `Berechne ${G} · ${fmtNum(p)} : 100. Das Ergebnis ist der gesuchte Prozentwert.`
+    ];
+  } else {
+    p = randChoice(PERCENTS.filter(x=>x%5===0));
+    W = Math.round(G*p/100);
+    const ctx = pickVariant('pct1_findp', [
+      `Von ${G} Wahlberechtigten geben ${W} tatsächlich ihre Stimme ab. Berechne die Wahlbeteiligung in Prozent.`,
+      `Von ${G} Schülerinnen und Schülern einer Klassenstufe melden sich ${W} für den Wandertag an. Berechne den Anteil in Prozent.`,
+      `Ein Konzertsaal mit ${G} Plätzen ist mit ${W} Gästen besetzt. Berechne den Auslastungsgrad in Prozent.`,
+      `Von ${G} befragten Personen einer Umfrage geben ${W} an, lieber Mathe als Deutsch zu mögen. Berechne den Anteil in Prozent.`,
+      `Von ${G} € Taschengeld gibt Lea ${W} € für Süßigkeiten aus. Berechne, wie viel Prozent ihres Taschengeldes das sind.`,
+      `In einer Fabrik werden ${G} Bauteile produziert, davon sind ${W} fehlerhaft. Berechne die Ausschussquote in Prozent.`,
+      `Ein Fußballspieler gibt in einer Saison ${G} Torschüsse ab, davon sind ${W} Treffer. Berechne die Trefferquote in Prozent.`,
+      `Von ${G} Busfahrten in einer Woche kommen ${W} pünktlich an. Berechne den Anteil pünktlicher Fahrten in Prozent.`,
+      `Von ${G} Minuten Bildschirmzeit verbringt ein Jugendlicher ${W} Minuten mit Spielen. Berechne den Anteil in Prozent.`,
+      `Von ${G} verkauften Konzerttickets werden ${W} online gekauft. Berechne den Online-Anteil in Prozent.`
+    ]);
+    prompt = ctx;
+    answer = p;
+    decimals = (p%1===0)?0:1;
+    hints = [
+      `Nutze die Prozentgleichung: Prozentsatz = Prozentwert : Grundwert.`,
+      `Setze ein: ${W} : ${G} = ?`,
+      `Rechne ${W} : ${G} und wandle das Ergebnis in Prozent um (Ergebnis · 100).`
+    ];
+  }
+  return {kind:'percent', prompt, answer, hints, decimals, unit: subtype==='findp' ? '%' : ''};
+}
+function genPercentTier2(){
+  const variant = randChoice(['direct','discount']);
+  const Gt = gBase();
+  let p,W,prompt,hints;
+  if(variant==='direct'){
+    p = randChoice(PERCENTS);
+    W = Gt*p/100;
+    const ctx = pickVariant('pct2_direct', [
+      `${fmtNum(W)} Personen entsprechen ${fmtNum(p)} % der Mitglieder eines Sportvereins. Berechne die Gesamtzahl der Mitglieder.`,
+      `Auf einem Wochenmarkt wurden ${fmtNum(W)} kg Kartoffeln verkauft. Das entspricht ${fmtNum(p)} % der gesamten Erntemenge. Berechne die gesamte Erntemenge.`,
+      `Ein Kandidat erhält bei einer Wahl ${fmtNum(W)} Stimmen, was ${fmtNum(p)} % aller abgegebenen Stimmen entspricht. Berechne die Gesamtzahl der abgegebenen Stimmen.`,
+      `${fmtNum(W)} Kinder einer Schule tragen eine Brille, das sind ${fmtNum(p)} % aller Kinder. Berechne die Gesamtzahl der Kinder an der Schule.`,
+      `Bei einer Spendenaktion kommen ${fmtNum(W)} € zusammen, das entspricht ${fmtNum(p)} % des angestrebten Gesamtbetrags. Berechne den angestrebten Gesamtbetrag.`,
+      `Ein Haushalt verbraucht ${fmtNum(W)} Liter Wasser für Duschen, das sind ${fmtNum(p)} % des gesamten Tagesverbrauchs. Berechne den gesamten Tagesverbrauch.`,
+      `${fmtNum(W)} Zuschauer sind bei einem Heimspiel anwesend, das entspricht ${fmtNum(p)} % der Stadionkapazität. Berechne die Stadionkapazität.`,
+      `Ein Betrieb bildet ${fmtNum(W)} Auszubildende aus, das sind ${fmtNum(p)} % der gesamten Belegschaft. Berechne die Größe der gesamten Belegschaft.`
+    ]);
+    prompt = ctx;
+    hints = [
+      `Nutze die Prozentgleichung: Grundwert = Prozentwert : Prozentsatz.`,
+      `Setze ein: Grundwert = ${fmtNum(W)} : ${fmtNum(p)} %.`,
+      `Rechne ${fmtNum(W)} : ${fmtNum(p)} · 100, um den Grundwert zu erhalten.`
+    ];
+  } else {
+    p = randChoice(PERCENTS);
+    W = Gt*(100-p)/100;
+    const ctx = pickVariant('pct2_discount', [
+      `Nach einem Rabatt von ${fmtNum(p)} % kostet eine Jacke noch ${fmtNum(W)} €. Berechne den ursprünglichen Preis.`,
+      `Ein Laptop wurde um ${fmtNum(p)} % reduziert und kostet jetzt ${fmtNum(W)} €. Berechne den ursprünglichen Preis.`,
+      `Eine Konzertkarte kostet nach einem Frühbucherrabatt von ${fmtNum(p)} % noch ${fmtNum(W)} €. Berechne den ursprünglichen Preis.`,
+      `Ein Sofa wird um ${fmtNum(p)} % reduziert und kostet nun ${fmtNum(W)} €. Berechne den Preis vor der Reduzierung.`,
+      `Eine ermäßigte Eintrittskarte für den Freizeitpark kostet nach ${fmtNum(p)} % Ermäßigung noch ${fmtNum(W)} €. Berechne den regulären Preis.`,
+      `Nach einer Preissenkung um ${fmtNum(p)} % kostet ein Fahrradhelm noch ${fmtNum(W)} €. Berechne den ursprünglichen Preis.`,
+      `Ein Schulranzen kostet nach ${fmtNum(p)} % Rabatt noch ${fmtNum(W)} €. Berechne den ursprünglichen Preis.`
+    ]);
+    prompt = ctx;
+    hints = [
+      `Nach dem Rabatt bleiben noch (100 − ${fmtNum(p)}) % = ${fmtNum(100-p)} % des ursprünglichen Preises übrig.`,
+      `Nutze: Grundwert = Restwert : Restprozentsatz. Setze ein: ${fmtNum(W)} : ${fmtNum(100-p)} %.`,
+      `Rechne ${fmtNum(W)} : ${fmtNum(100-p)} · 100, um den ursprünglichen Preis zu erhalten.`
+    ];
+  }
+  return {kind:'percent', prompt, answer:Gt, hints, decimals:(Gt%1===0)?0:2, unit:'€ / Stück'};
+}
+function genPercentTier3(){
+  const G0 = gBase();
+  const p = randChoice(PERCENTS);
+  const dir = randChoice(['zu','ab']);
+  const factor = dir==='zu' ? (100+p)/100 : (100-p)/100;
+  const W = G0*factor;
+  let prompt, hints;
+  if(dir==='zu'){
+    const ctx = pickVariant('pct3_zu', [
+      `Die Mitgliederzahl eines Sportvereins steigt von ${G0} um ${fmtNum(p)} %. Berechne die neue Mitgliederzahl.`,
+      `Ein Händler erhöht den Preis eines Artikels von ${G0} € um ${fmtNum(p)} %. Berechne den neuen Preis.`,
+      `Die Einwohnerzahl eines Dorfes von ${G0} Personen wächst um ${fmtNum(p)} %. Berechne die neue Einwohnerzahl.`,
+      `Ein Auszubildender verdient ${G0} € im Monat und erhält eine Gehaltserhöhung um ${fmtNum(p)} %. Berechne das neue Monatsgehalt.`,
+      `Ein Fußballverein hat im Schnitt ${G0} Zuschauer pro Spiel. Nach einer Werbekampagne steigt die Zahl um ${fmtNum(p)} %. Berechne die neue Zuschauerzahl.`,
+      `Ein Schulblog hat ${G0} Abonnenten. Nach einer Aktion steigt die Zahl um ${fmtNum(p)} %. Berechne die neue Abonnentenzahl.`,
+      `Die Besucherzahl eines Freibads liegt an einem Wochenende bei ${G0} Personen. Bei sommerlichem Wetter steigt sie um ${fmtNum(p)} %. Berechne die neue Besucherzahl.`,
+      `Ein Unternehmen erzielt einen Jahresumsatz von ${G0} €. Im Folgejahr steigt der Umsatz um ${fmtNum(p)} %. Berechne den neuen Umsatz.`
+    ]);
+    prompt = ctx;
+    hints = [
+      `Bei einer Zunahme um ${fmtNum(p)} % hat die neue Größe (100 + ${fmtNum(p)}) % = ${fmtNum(100+p)} % der alten Größe.`,
+      `Nutze: Neuer Wert = Alter Wert · ${fmtNum(100+p)} : 100.`,
+      `Rechne ${G0} · ${fmtNum(100+p)} : 100, um den neuen Wert zu erhalten.`
+    ];
+  } else {
+    const ctx = pickVariant('pct3_ab', [
+      `Durch Kurzarbeit sinkt der Umsatz einer Firma von ${G0} € um ${fmtNum(p)} %. Berechne den neuen Umsatz.`,
+      `Ein Gebrauchtwagen mit Neupreis ${G0} € verliert im ersten Jahr ${fmtNum(p)} % seines Wertes. Berechne den Wert nach einem Jahr.`,
+      `Ein Fischbestand von ${G0} Tieren nimmt um ${fmtNum(p)} % ab. Berechne den neuen Bestand.`,
+      `Der Wasserstand eines Sees liegt bei ${G0} cm und sinkt in einem trockenen Sommer um ${fmtNum(p)} %. Berechne den neuen Wasserstand.`,
+      `Eine Schule verbraucht ${G0} Blatt Papier pro Monat. Durch digitale Aufgaben sinkt der Verbrauch um ${fmtNum(p)} %. Berechne den neuen Verbrauch.`,
+      `Ein Verein mit ${G0} Mitgliedern verliert nach einer Beitragserhöhung ${fmtNum(p)} % seiner Mitglieder. Berechne die neue Mitgliederzahl.`,
+      `Ein Smartphone-Akku hat eine Kapazität, die einer Laufzeit von ${G0} Minuten entspricht. Durch Kälte sinkt die Laufzeit um ${fmtNum(p)} %. Berechne die neue Laufzeit.`,
+      `Ein Unternehmen mit ${G0} Beschäftigten baut aufgrund geringerer Nachfrage ${fmtNum(p)} % der Stellen ab. Berechne die neue Beschäftigtenzahl.`
+    ]);
+    prompt = ctx;
+    hints = [
+      `Bei einer Abnahme um ${fmtNum(p)} % hat die neue Größe (100 − ${fmtNum(p)}) % = ${fmtNum(100-p)} % der alten Größe.`,
+      `Nutze: Neuer Wert = Alter Wert · ${fmtNum(100-p)} : 100.`,
+      `Rechne ${G0} · ${fmtNum(100-p)} : 100, um den neuen Wert zu erhalten.`
+    ];
+  }
+  return {kind:'percent', prompt, answer:W, hints, decimals:(W%1===0)?0:2, unit:''};
+}
+const OBJECTS_ACC = ['ein Fahrrad','einen Laptop','eine Kinokarte','ein Sofa','eine Skiausrüstung','ein Konzertticket','einen Schulranzen','ein Smartphone','ein Kleid','eine Musikanlage','einen Fernseher','eine Waschmaschine','eine Winterjacke','einen Rucksack','ein Zelt','einen E-Scooter'];
+const OBJECTS_NOM = ['ein Fahrrad','ein Laptop','eine Kinokarte','ein Sofa','eine Skiausrüstung','ein Konzertticket','ein Schulranzen','ein Smartphone','ein Kleid','eine Musikanlage','ein Fernseher','eine Waschmaschine','eine Winterjacke','ein Rucksack','ein Zelt','ein E-Scooter'];
+function genPercentTier4(){
+  const variant = randChoice(['finalPrice','originalPrice','doubleIncrease']);
+  const rSet=[10,15,20,25,30,40,50];
+  let prompt, answer, hints;
+  if(variant==='finalPrice'){
+    const P0 = randInt(4,90)*10;
+    const r1=randChoice(rSet); let r2=randChoice(rSet); while(r2===r1){ r2=randChoice(rSet); }
+    const afterFirst = P0*(1-r1/100);
+    const final = Math.round(afterFirst*(1-r2/100)*100)/100;
+    const objIdx = randInt(0, OBJECTS_ACC.length-1);
+    prompt = `Der Preis für ${OBJECTS_ACC[objIdx]} beträgt ursprünglich ${P0} €. Im Sommerschlussverkauf gibt es zuerst ${r1} % Rabatt und danach weitere ${r2} % auf den bereits reduzierten Preis. Berechne den Endpreis.`;
+    answer = final;
+    hints = [
+      `Rechne die beiden Rabatte nacheinander, nicht auf einmal zusammengezählt.`,
+      `Nach dem ersten Rabatt beträgt der Preis ${fmtNum(afterFirst)} €.`,
+      `Ziehe nun ${r2} % von ${fmtNum(afterFirst)} € ab, um den Endpreis zu erhalten.`
+    ];
+  } else if(variant==='originalPrice'){
+    const P0 = randInt(4,90)*10;
+    const r1=randChoice(rSet); let r2=randChoice(rSet); while(r2===r1){ r2=randChoice(rSet); }
+    const afterFirst = P0*(1-r1/100);
+    const final = Math.round(afterFirst*(1-r2/100)*100)/100;
+    const objIdx = randInt(0, OBJECTS_NOM.length-1);
+    prompt = `Der Preis für ${OBJECTS_NOM[objIdx]} beträgt nach zwei aufeinanderfolgenden Rabatten von ${r1} % und ${r2} % noch ${fmtNum(final)} €. Berechne den ursprünglichen Preis.`;
+    answer = P0;
+    hints = [
+      `Rechne rückwärts: Teile durch die beiden Restprozentsätze, statt zu multiplizieren.`,
+      `Der Endpreis entspricht ${fmtNum(100-r1)} % von ${fmtNum(100-r2)} % des Ursprungspreises.`,
+      `Rechne ${fmtNum(final)} : ${fmtNum((100-r1)/100)} : ${fmtNum((100-r2)/100)}, um den ursprünglichen Preis zu erhalten.`
+    ];
+  } else {
+    const P0 = randInt(4,90)*10;
+    const r1=randChoice(rSet); let r2=randChoice(rSet); while(r2===r1){ r2=randChoice(rSet); }
+    const afterFirst = P0*(1+r1/100);
+    const final = Math.round(afterFirst*(1+r2/100)*100)/100;
+    const COSTS = ['die Materialkosten für ein Fahrrad','die Monatsmiete einer Wohnung','den Einkaufspreis für eine Tonne Stahl','den Ticketpreis für ein Musikfestival','die Betriebskosten einer Schulmensa pro Monat','den Strompreis pro Kilowattstunde','die Baukosten für ein Klassenzimmer','den Materialpreis für eine Palette Holz'];
+    const objIdx = randInt(0, COSTS.length-1);
+    prompt = `Der Betrag für ${COSTS[objIdx]} liegt aktuell bei ${P0} €. Innerhalb eines Jahres steigt er zunächst um ${r1} % und danach um weitere ${r2} %. Berechne den neuen Betrag nach beiden Steigerungen.`;
+    answer = final;
+    hints = [
+      `Rechne die beiden Steigerungen nacheinander, nicht auf einmal zusammengezählt.`,
+      `Nach der ersten Steigerung beträgt der Betrag ${fmtNum(afterFirst)} €.`,
+      `Erhöhe nun ${fmtNum(afterFirst)} € um weitere ${r2} %, um den neuen Betrag zu erhalten.`
+    ];
+  }
+  return {kind:'percent', prompt, answer, hints, decimals:2, unit:'€'};
+}
+function genPercentTier5(){
+  const variant = randChoice(['forward','reverse']);
+  const G0 = randInt(2,60)*10;
+  const rSet=[5,8,10,12,15,20];
+  const dirs = [randChoice(['up','down']), randChoice(['up','down']), randChoice(['up','down'])];
+  const rates = [randChoice(rSet), randChoice(rSet), randChoice(rSet)];
+  let value = G0;
+  const values=[G0];
+  for(let i=0;i<3;i++){
+    value = dirs[i]==='up' ? value*(1+rates[i]/100) : value*(1-rates[i]/100);
+    values.push(Math.round(value*100)/100);
+  }
+  const final = values[3];
+  const CONTEXTS = [
+    {subject:'Der Wert einer Aktie', pronoun:'er', unitWord:'€'},
+    {subject:'Der Kontostand eines Sparbuchs', pronoun:'er', unitWord:'€'},
+    {subject:'Der Bestand einer Bakterienkultur (in Millionen Zellen)', pronoun:'er', unitWord:''},
+    {subject:'Die Mitgliederzahl eines Vereins', pronoun:'sie', unitWord:''},
+    {subject:'Die Höhe eines jungen Baumes (in cm)', pronoun:'sie', unitWord:''},
+    {subject:'Der Wasserstand eines Stausees (in cm)', pronoun:'er', unitWord:''}
+  ];
+  const ctx = pickVariant('pct5_ctx', CONTEXTS);
+  const ord = ['ersten','zweiten','dritten'];
+  const stepsDescription = dirs.map((d,i)=> `im ${ord[i]} Zeitraum ${d==='up'?'steigt':'sinkt'} ${ctx.pronoun} um ${rates[i]} %`).join(', ') + '.';
+  let prompt, answer, hints;
+  if(variant==='forward'){
+    prompt = `${ctx.subject} liegt bei ${fmtNum(G0)}${ctx.unitWord?' '+ctx.unitWord:''}. Über drei aufeinanderfolgende Zeiträume verändert ${ctx.pronoun==='sie'?'sie':'er'} sich wie folgt: ${stepsDescription} Berechne den Wert nach diesen drei Zeiträumen.`;
+    answer = final;
+    hints = [
+      `Rechne die drei Veränderungen streng der Reihe nach – jede bezieht sich auf den zuletzt berechneten Wert, nicht auf den Startwert.`,
+      `Nach dem ersten Zeitraum ergibt sich ${fmtNum(values[1])}, nach dem zweiten ${fmtNum(values[2])}.`,
+      `Wende nun die dritte Veränderung (${rates[2]} % ${dirs[2]==='up'?'Zunahme':'Abnahme'}) auf ${fmtNum(values[2])} an, um das Endergebnis zu erhalten.`
+    ];
+  } else {
+    prompt = `${ctx.subject} verändert sich über drei aufeinanderfolgende Zeiträume wie folgt: ${stepsDescription} Nach diesen drei Zeiträumen liegt der Wert bei ${fmtNum(final)}${ctx.unitWord?' '+ctx.unitWord:''}. Berechne den ursprünglichen Wert.`;
+    answer = G0;
+    hints = [
+      `Rechne von hinten nach vorne: Mache jede der drei Veränderungen einzeln rückgängig, in umgekehrter Reihenfolge.`,
+      `Um die letzte Veränderung (${rates[2]} % ${dirs[2]==='up'?'Zunahme':'Abnahme'}) rückgängig zu machen, teile durch ${fmtNum(dirs[2]==='up'?(100+rates[2])/100:(100-rates[2])/100)}.`,
+      `Wiederhole dies für die zweite und erste Veränderung, um schließlich den ursprünglichen Wert zu erhalten.`
+    ];
+  }
+  return {kind:'percent', prompt, answer, hints, decimals:2, unit:''};
+}
+function genPercentProblem(tier){
+  const gens=[genPercentTier1,genPercentTier2,genPercentTier3,genPercentTier4,genPercentTier5];
+  return gens[tier]();
+}
+
+/* ============================================================
+   QUESTION GENERATORS — SACHAUFGABEN (word problems)
+   ============================================================ */
+function genWordTier1(){
+  const m = randChoice([2,3,4,5]);
+  const x0 = randInt(-15,15);
+  const addOp = randChoice(['add','sub']);
+  const a = randInt(1,20);
+  const opWord = {2:'verdopple',3:'verdreifache',4:'vervierfache',5:'verfünffache'}[m];
+  const opParticiple = {2:'verdoppelt',3:'verdreifacht',4:'vervierfacht',5:'verfünffacht'}[m];
+  let result;
+  if(addOp==='add'){ result = m*x0 + a; } else { result = m*x0 - a; }
+  const phrasing = pickVariant('word1_phrase', [
+    `Ich denke mir eine Zahl. Ich ${opWord} sie und ${addOp==='add'?'addiere':'subtrahiere'} dann ${a}. Ich erhalte ${result}. Bestimme die gedachte Zahl.`,
+    `Das ${m}-fache einer Zahl ${addOp==='add'?'vermehrt um':'vermindert um'} ${a} ergibt ${result}. Bestimme die Zahl.`,
+    `Bei einem Zahlentrick soll eine beliebige Zahl ${opParticiple} und anschließend um ${a} ${addOp==='add'?'vermehrt':'vermindert'} werden. Das Ergebnis ist ${result}. Bestimme die ursprünglich gedachte Zahl.`
+  ]);
+  const hints = [
+    `Definiere eine Variable: x = die gesuchte Zahl.`,
+    `Stelle die Gleichung auf: ${m}x ${addOp==='add'?'+':'−'} ${a} = ${result}.`,
+    `Löse nach x auf: x = (${result} ${addOp==='add'?'−':'+'} ${a}) : ${m}.`
+  ];
+  return {kind:'word', prompt:phrasing, answer:x0, hints, decimals:0, unit:''};
+}
+function genWordTier2(){
+  const sub = randChoice(['rechteck','alter','dreieck','warenkorb','sparen2','tierbestand']);
+  let prompt, answer, hints, unit='';
+  if(sub==='rechteck'){
+    const b0 = randInt(3,25);
+    const a = randInt(2,15);
+    const U = 4*b0+2*a;
+    prompt = `Ein Rechteck ist ${a} cm länger als breit. Der Umfang beträgt ${U} cm. Bestimme die Breite des Rechtecks.`;
+    answer = b0; unit='cm';
+    hints=[
+      `Definiere x = Breite des Rechtecks. Die Länge ist dann x + ${a}.`,
+      `Der Umfang ist U = 2 · (Breite + Länge). Stelle die Gleichung auf: 2 · (x + x + ${a}) = ${U}.`,
+      `Vereinfache zu 4x + ${2*a} = ${U} und löse nach x auf.`
+    ];
+  } else if(sub==='alter'){
+    const t0 = randInt(5,20);
+    const a = randInt(1,15);
+    const s = 2*t0+a;
+    prompt = `Lisa ist ${a} Jahre älter als ihr Bruder Tom. Zusammen sind beide ${s} Jahre alt. Bestimme das Alter von Tom.`;
+    answer = t0; unit='Jahre';
+    hints=[
+      `Definiere x = Alter von Tom. Lisas Alter ist dann x + ${a}.`,
+      `Stelle die Gleichung auf: x + (x + ${a}) = ${s}.`,
+      `Vereinfache zu 2x + ${a} = ${s} und löse nach x auf.`
+    ];
+  } else if(sub==='dreieck'){
+    const b0 = randInt(4,20);
+    const a = randInt(2,12);
+    const U = b0 + 2*(b0+a);
+    prompt = `Ein gleichschenkliges Dreieck hat zwei gleich lange Schenkel, die jeweils ${a} cm länger sind als die Basis. Der Umfang beträgt ${U} cm. Bestimme die Länge der Basis.`;
+    answer = b0; unit='cm';
+    hints=[
+      `Definiere x = Länge der Basis. Jeder Schenkel ist dann x + ${a} lang.`,
+      `Stelle die Gleichung auf: x + 2 · (x + ${a}) = ${U}.`,
+      `Vereinfache zu 3x + ${2*a} = ${U} und löse nach x auf.`
+    ];
+  } else if(sub==='warenkorb'){
+    const h0 = randInt(4,25);
+    const a = randInt(2,20);
+    const S = 2*h0+a;
+    prompt = `Ein Buch kostet ${a} € mehr als ein Hörbuch. Zusammen kosten beide ${S} €. Bestimme den Preis des Hörbuchs.`;
+    answer = h0; unit='€';
+    hints=[
+      `Definiere x = Preis des Hörbuchs. Das Buch kostet dann x + ${a}.`,
+      `Stelle die Gleichung auf: x + (x + ${a}) = ${S}.`,
+      `Vereinfache zu 2x + ${a} = ${S} und löse nach x auf.`
+    ];
+  } else if(sub==='sparen2'){
+    const n0 = randInt(5,60);
+    const a = randInt(2,30);
+    const S = 2*n0+a;
+    prompt = `Zwei Freundinnen sparen für eine Klassenfahrt. Mia hat ${a} € mehr gespart als Nora. Zusammen haben sie ${S} € gespart. Bestimme, wie viel Nora gespart hat.`;
+    answer = n0; unit='€';
+    hints=[
+      `Definiere x = Betrag, den Nora gespart hat. Mia hat dann x + ${a} gespart.`,
+      `Stelle die Gleichung auf: x + (x + ${a}) = ${S}.`,
+      `Vereinfache zu 2x + ${a} = ${S} und löse nach x auf.`
+    ];
+  } else {
+    const e0 = randInt(5,40);
+    const a = randInt(2,25);
+    const S = 2*e0+a;
+    prompt = `Auf einem Bauernhof gibt es ${a} mehr Hühner als Enten. Insgesamt leben ${S} Hühner und Enten auf dem Hof. Bestimme die Anzahl der Enten.`;
+    answer = e0; unit='Tiere';
+    hints=[
+      `Definiere x = Anzahl der Enten. Die Anzahl der Hühner ist dann x + ${a}.`,
+      `Stelle die Gleichung auf: x + (x + ${a}) = ${S}.`,
+      `Vereinfache zu 2x + ${a} = ${S} und löse nach x auf.`
+    ];
+  }
+  return {kind:'word', prompt, answer, hints, decimals:0, unit};
+}
+function genWordTier3(){
+  const sub = randChoice(['tarif','sparen','fahrradverleih','wasserbecken','punkte','pflanzen']);
+  let prompt, answer, hints, unit='';
+  if(sub==='tarif'){
+    const g1 = randInt(5,50);
+    const m1 = randInt(5,40);
+    let m2 = randInt(5,40); while(m2===m1){ m2=randInt(5,40); }
+    const x0 = randInt(5,60);
+    const g2cent = g1*100 + (m1-m2)*x0;
+    const g2 = g2cent/100;
+    prompt = `Handytarif A kostet ${g1} € Grundgebühr pro Monat plus ${m1} Cent pro Telefonminute. Handytarif B kostet ${fmtNum(g2)} € Grundgebühr plus ${m2} Cent pro Telefonminute. Bestimme, ab wie vielen Minuten Gesprächsdauer im Monat beide Tarife gleich teuer sind.`;
+    answer = x0; unit='Minuten';
+    hints=[
+      `Definiere x = Anzahl der Telefonminuten. Stelle für beide Tarife einen Kostenterm in Cent auf (damit die Einheiten übereinstimmen).`,
+      `Tarif A: ${g1*100} + ${m1}x (Cent). Tarif B: ${g2cent} + ${m2}x (Cent). Setze beide gleich.`,
+      `Löse ${g1*100} + ${m1}x = ${g2cent} + ${m2}x nach x auf.`
+    ];
+  } else if(sub==='sparen'){
+    let p0,pw,m0,mw,x0,tries=0;
+    do{
+      p0=randInt(5,80); pw=randInt(2,15);
+      mw=randInt(2,15); while(mw===pw){ mw=randInt(2,15); }
+      x0=randInt(2,30);
+      m0 = p0+(pw-mw)*x0;
+      tries++;
+    } while((m0<=0 || m0>150) && tries<25);
+    prompt = `Paul hat bereits ${p0} € gespart und legt ab jetzt jede Woche ${pw} € dazu. Mia hat ${m0} € gespart und legt jede Woche ${mw} € dazu. Bestimme, nach wie vielen Wochen beide gleich viel Geld gespart haben.`;
+    answer = x0; unit='Wochen';
+    hints=[
+      `Definiere x = Anzahl der Wochen. Stelle für beide Sparbeträge einen Term auf.`,
+      `Paul: ${p0} + ${pw}x. Mia: ${m0} + ${mw}x. Setze beide Terme gleich.`,
+      `Löse ${p0} + ${pw}x = ${m0} + ${mw}x nach x auf.`
+    ];
+  } else if(sub==='fahrradverleih'){
+    let g1,m1,g2,m2,x0,tries=0;
+    do{
+      g1=randInt(2,20); m1=randInt(2,15);
+      m2=randInt(2,15); while(m2===m1){ m2=randInt(2,15); }
+      x0=randInt(1,12);
+      g2 = g1+(m1-m2)*x0;
+      tries++;
+    } while((g2<=0 || g2>60) && tries<25);
+    prompt = `Fahrradverleih A verlangt ${g1} € Grundgebühr plus ${m1} € pro Stunde Nutzung. Fahrradverleih B verlangt ${g2} € Grundgebühr plus ${m2} € pro Stunde Nutzung. Bestimme, nach wie vielen Stunden beide Anbieter gleich teuer sind.`;
+    answer = x0; unit='Stunden';
+    hints=[
+      `Definiere x = Anzahl der Stunden. Stelle für beide Anbieter einen Kostenterm auf.`,
+      `Anbieter A: ${g1} + ${m1}x. Anbieter B: ${g2} + ${m2}x. Setze beide Terme gleich.`,
+      `Löse ${g1} + ${m1}x = ${g2} + ${m2}x nach x auf.`
+    ];
+  } else if(sub==='wasserbecken'){
+    let g1,m1,g2,m2,x0,tries=0;
+    do{
+      g1=randInt(50,400); m1=randInt(5,40);
+      m2=randInt(5,40); while(m2===m1){ m2=randInt(5,40); }
+      x0=randInt(2,25);
+      g2 = g1+(m1-m2)*x0;
+      tries++;
+    } while((g2<=0 || g2>900) && tries<25);
+    prompt = `Becken A enthält bereits ${g1} Liter Wasser und wird mit ${m1} Litern pro Minute befüllt. Becken B enthält ${g2} Liter und wird mit ${m2} Litern pro Minute befüllt. Bestimme, nach wie vielen Minuten beide Becken gleich viel Wasser enthalten.`;
+    answer = x0; unit='Minuten';
+    hints=[
+      `Definiere x = Anzahl der Minuten. Stelle für beide Becken einen Term für den Wasserstand auf.`,
+      `Becken A: ${g1} + ${m1}x. Becken B: ${g2} + ${m2}x. Setze beide Terme gleich.`,
+      `Löse ${g1} + ${m1}x = ${g2} + ${m2}x nach x auf.`
+    ];
+  } else if(sub==='punkte'){
+    let g1,m1,g2,m2,x0,tries=0;
+    do{
+      g1=randInt(5,60); m1=randInt(2,12);
+      m2=randInt(2,12); while(m2===m1){ m2=randInt(2,12); }
+      x0=randInt(2,20);
+      g2 = g1+(m1-m2)*x0;
+      tries++;
+    } while((g2<=0 || g2>250) && tries<25);
+    prompt = `Team A hat bereits ${g1} Punkte und erzielt im Schnitt ${m1} weitere Punkte pro Spiel. Team B hat ${g2} Punkte und erzielt ${m2} Punkte pro Spiel. Bestimme, nach wie vielen Spielen beide Teams gleich viele Punkte haben.`;
+    answer = x0; unit='Spiele';
+    hints=[
+      `Definiere x = Anzahl der Spiele. Stelle für beide Teams einen Term für den Punktestand auf.`,
+      `Team A: ${g1} + ${m1}x. Team B: ${g2} + ${m2}x. Setze beide Terme gleich.`,
+      `Löse ${g1} + ${m1}x = ${g2} + ${m2}x nach x auf.`
+    ];
+  } else {
+    let g1,m1,g2,m2,x0,tries=0;
+    do{
+      g1=randInt(10,60); m1=randInt(2,10);
+      m2=randInt(2,10); while(m2===m1){ m2=randInt(2,10); }
+      x0=randInt(2,20);
+      g2 = g1+(m1-m2)*x0;
+      tries++;
+    } while((g2<=0 || g2>150) && tries<25);
+    prompt = `Pflanze A ist bereits ${g1} cm groß und wächst ${m1} cm pro Woche. Pflanze B ist ${g2} cm groß und wächst ${m2} cm pro Woche. Bestimme, nach wie vielen Wochen beide Pflanzen gleich groß sind.`;
+    answer = x0; unit='Wochen';
+    hints=[
+      `Definiere x = Anzahl der Wochen. Stelle für beide Pflanzen einen Term für die Höhe auf.`,
+      `Pflanze A: ${g1} + ${m1}x. Pflanze B: ${g2} + ${m2}x. Setze beide Terme gleich.`,
+      `Löse ${g1} + ${m1}x = ${g2} + ${m2}x nach x auf.`
+    ];
+  }
+  return {kind:'word', prompt, answer, hints, decimals:0, unit};
+}
+const TRADE_ACC = ['ein Fahrrad','einen Laptop','eine Kinokarte','ein Sofa','ein Konzertticket','ein Smartphone','einen Schulranzen','eine Winterjacke'];
+function genWordTier4(){
+  const sub = randChoice(['percentBridge','markupPlusFee','twoNumbers','threeConsecutive']);
+  let prompt, answer, hints, unit='';
+  if(sub==='percentBridge'){
+    const p = randChoice([10,15,20,25,30]);
+    const x0 = randInt(2,30)*20;
+    const afterDiscount = x0*(1-p/100);
+    const q = randInt(3,25);
+    const T = afterDiscount+q;
+    const obj = randChoice(TRADE_ACC);
+    prompt = `Beim Kauf von ${obj} wird der Preis zunächst um ${p} % reduziert. Anschließend fallen ${q} € Versandkosten an, sodass der Kunde insgesamt ${fmtNum(T)} € zahlt. Bestimme den ursprünglichen Preis vor dem Rabatt.`;
+    answer = x0; unit='€';
+    hints=[
+      `Definiere x = ursprünglicher Preis. Nach dem Rabatt beträgt der Preis (100 − ${p}) % von x, also ${fmtNum((100-p)/100)} · x.`,
+      `Stelle die Gleichung auf: ${fmtNum((100-p)/100)} · x + ${q} = ${fmtNum(T)}.`,
+      `Löse nach x auf: x = (${fmtNum(T)} − ${q}) : ${fmtNum((100-p)/100)}.`
+    ];
+  } else if(sub==='markupPlusFee'){
+    const p = randChoice([10,15,20,25,30]);
+    const x0 = randInt(2,30)*20;
+    const afterMarkup = x0*(1+p/100);
+    const q = randInt(3,25);
+    const T = afterMarkup+q;
+    prompt = `Ein Online-Ticketanbieter erhöht den Kartenpreis um ${p} % Vorverkaufsgebühr. Zusätzlich fällt eine feste Servicepauschale von ${q} € an. Ein Kunde zahlt insgesamt ${fmtNum(T)} €. Bestimme den ursprünglichen Kartenpreis.`;
+    answer = x0; unit='€';
+    hints=[
+      `Definiere x = ursprünglicher Kartenpreis. Mit Gebühr kostet die Karte (100 + ${p}) % von x, also ${fmtNum((100+p)/100)} · x.`,
+      `Stelle die Gleichung auf: ${fmtNum((100+p)/100)} · x + ${q} = ${fmtNum(T)}.`,
+      `Löse nach x auf: x = (${fmtNum(T)} − ${q}) : ${fmtNum((100+p)/100)}.`
+    ];
+  } else if(sub==='twoNumbers'){
+    let d = randInt(2,20);
+    let e = randInt(1,20);
+    if((d+e)%2!==0) e+=1;
+    const s0 = (d+e)/2;
+    prompt = `Zwei Zahlen unterscheiden sich um ${d}. Das Dreifache der kleineren Zahl ist um ${e} größer als die größere Zahl. Bestimme die kleinere Zahl.`;
+    answer = s0;
+    hints=[
+      `Definiere x = die kleinere Zahl. Die größere Zahl ist dann x + ${d}.`,
+      `Stelle die Gleichung auf: 3x = (x + ${d}) + ${e}.`,
+      `Vereinfache zu 2x = ${d+e} und löse nach x auf.`
+    ];
+  } else {
+    const x0 = randInt(2,60);
+    const S = 3*x0+3;
+    prompt = `Die Summe dreier aufeinanderfolgender natürlicher Zahlen beträgt ${S}. Bestimme die kleinste der drei Zahlen.`;
+    answer = x0;
+    hints=[
+      `Definiere x = kleinste der drei Zahlen. Die anderen beiden sind dann x + 1 und x + 2.`,
+      `Stelle die Gleichung auf: x + (x + 1) + (x + 2) = ${S}.`,
+      `Vereinfache zu 3x + 3 = ${S} und löse nach x auf.`
+    ];
+  }
+  return {kind:'word', prompt, answer, hints, decimals:0, unit};
+}
+const GROUP3_CONTEXTS = [
+  {noun:'Sticker', people:['Anna','Ben','Clara']},
+  {noun:'gesammelte Punkte', people:['Team Rot','Team Blau','Team Grün']},
+  {noun:'gespendete Euro', people:['Klasse 7a','Klasse 7b','Klasse 7c']},
+  {noun:'gelaufene Kilometer', people:['Lea','Finn','Mara']},
+  {noun:'kg Altpapier', people:['Gruppe 1','Gruppe 2','Gruppe 3']}
+];
+function genWordTier5(){
+  const sub = randChoice(['threeQuantities','tradeChain']);
+  let prompt, answer, hints, unit='';
+  if(sub==='threeQuantities'){
+    const ctx = pickVariant('word5_group3', GROUP3_CONTEXTS);
+    const m2 = randChoice([2,3]);
+    let x0 = randInt(4,30);
+    let person2 = m2*x0;
+    let offset3 = nonZeroRandInt(-15,15);
+    let person3 = person2+offset3;
+    let tries=0;
+    while(person3<=0 && tries<15){ offset3 = nonZeroRandInt(-15,15); person3 = person2+offset3; tries++; }
+    const S = x0+person2+person3;
+    const offsetText = offset3>0 ? `${offset3} mehr als` : `${Math.abs(offset3)} weniger als`;
+    prompt = `${ctx.people[0]}, ${ctx.people[1]} und ${ctx.people[2]} haben zusammen ${S} ${ctx.noun}. ${ctx.people[1]} hat ${m2===2?'doppelt':'dreifach'} so viele wie ${ctx.people[0]}. ${ctx.people[2]} hat ${offsetText} ${ctx.people[1]}. Bestimme, wie viele ${ctx.noun} ${ctx.people[0]} hat.`;
+    answer = x0; unit=ctx.noun;
+    hints=[
+      `Definiere x = Anzahl bei ${ctx.people[0]}. Drücke die Anzahl bei ${ctx.people[1]} und ${ctx.people[2]} ebenfalls durch x aus.`,
+      `${ctx.people[1]}: ${m2}x. ${ctx.people[2]}: ${m2}x ${offset3>0?'+':'−'} ${Math.abs(offset3)}. Stelle die Gleichung auf: x + ${m2}x + (${m2}x ${offset3>0?'+':'−'} ${Math.abs(offset3)}) = ${S}.`,
+      `Fasse zusammen zu ${m2*2+1}x ${offset3>0?'+':'−'} ${Math.abs(offset3)} = ${S} und löse nach x auf.`
+    ];
+  } else {
+    const TRADE_CONTEXTS = ['gebrauchte T-Shirts','ein Second-Hand-Fahrrad','ein altes Gemälde','seltene Sammelkarten','einen gebrauchten Spielekonsole','ein antikes Möbelstück'];
+    const item = randChoice(TRADE_CONTEXTS);
+    const x0 = randInt(2,25)*10;
+    const p1 = randChoice([20,25,30,40,50]);
+    const p2 = randChoice([10,15,20,25]);
+    const afterMarkup = x0*(1+p1/100);
+    const V = Math.round(afterMarkup*(1-p2/100)*100)/100;
+    prompt = `Ein Händler kauft ${item} ein und schlägt beim Verkauf ${p1} % Gewinn auf den Einkaufspreis auf. Da sich der Verkauf verzögert, gewährt er anschließend ${p2} % Rabatt auf diesen erhöhten Preis und verkauft für ${fmtNum(V)} €. Bestimme den ursprünglichen Einkaufspreis.`;
+    answer = x0; unit='€';
+    hints=[
+      `Definiere x = Einkaufspreis. Nach dem Gewinnaufschlag kostet die Ware (100 + ${p1}) % von x, also ${fmtNum((100+p1)/100)} · x.`,
+      `Nach dem Rabatt von ${p2} % verbleiben davon noch ${fmtNum((100-p2)/100)}. Stelle die Gleichung auf: ${fmtNum((100+p1)/100)} · ${fmtNum((100-p2)/100)} · x = ${fmtNum(V)}.`,
+      `Berechne zuerst ${fmtNum((100+p1)/100)} · ${fmtNum((100-p2)/100)} und teile dann ${fmtNum(V)} durch dieses Ergebnis.`
+    ];
+  }
+  return {kind:'word', prompt, answer, hints, decimals:0, unit};
+}
+function genWordProblem(tier){
+  const gens=[genWordTier1,genWordTier2,genWordTier3,genWordTier4,genWordTier5];
+  return gens[tier]();
+}
+
+/* ============================================================
+   ROOM CONFIG
+   ============================================================ */
+const ROOMS = {
+  gleichungen: {
+    key:'gleichungen', name:'Die Gleichungs-Gruft', ico:'∑',
+    desc:'Löse mystische Gleichungen mit Äquivalenzumformungen.',
+    tierNames:['Anfänger-Runen','Doppelte Umformung','Variable auf beiden Seiten','Meisterhafte Klammern','Bruchrechnung-Expertenstufe'],
+    need:[4,5,5,6,6], gen:genEquationProblem, color:'var(--teal)'
+  },
+  prozent: {
+    key:'prozent', name:'Der Rabatt-Tresor', ico:'%',
+    desc:'Knacke den Tresor mit Prozentrechnung.',
+    tierNames:['Grundformel','Unbekannter Grundwert','Zu- & Abnahme','Kettenrabatte','Mehrperioden-Expertenstufe'],
+    need:[4,5,5,6,6], gen:genPercentProblem, color:'var(--gold)'
+  },
+  sachaufgaben: {
+    key:'sachaufgaben', name:'Die Text-Bibliothek', ico:'📜',
+    desc:'Übersetze knifflige Sachaufgaben in Gleichungen.',
+    tierNames:['Zahlenrätsel','Beziehungen','Vergleichsaufgaben','Kombinierte Aufgaben','Expertenstufe'],
+    need:[4,5,5,6,6], gen:genWordProblem, color:'#c98fe0'
+  }
+};
+const ROOM_KEYS = ['gleichungen','prozent','sachaufgaben'];
+
+const BADGES = [
+  {id:'starter', name:'Fackelträger', ico:'🔥', desc:'Erste richtige Antwort gegeben'},
+  {id:'blitz', name:'Blitzlöser', ico:'⚡', desc:'Eine Aufgabe in unter 15 Sek. gelöst'},
+  {id:'nohint', name:'Ohne Hilfe', ico:'🧠', desc:'5 Aufgaben in Folge ohne Hinweise gelöst'},
+  {id:'gleichungsmeister', name:'Gleichungsmeister', ico:'∑', desc:'Gleichungs-Gruft vollständig gemeistert'},
+  {id:'rabattkoenig', name:'Rabatt-König', ico:'👑', desc:'Rabatt-Tresor vollständig geknackt'},
+  {id:'textdetektiv', name:'Text-Detektiv', ico:'🔍', desc:'Text-Bibliothek vollständig durchforstet'},
+  {id:'duellant', name:'Duellant', ico:'⚔️', desc:'Ein Battle-Duell gewonnen'},
+  {id:'punktejaeger', name:'Punktejäger', ico:'💰', desc:'200 Rätselpunkte gesammelt'},
+  {id:'bruchprofi', name:'Bruchprofi', ico:'🧮', desc:'Die Bruchrechnung-Expertenstufe erreicht'},
+  {id:'legende', name:'Festungslegende', ico:'🏆', desc:'Die Rechenfestung vollständig bezwungen'}
+];
+
+const CARD_CONTENT = [
+  {
+    ico:'📐', title:'Systematisches Lösen einer Gleichung',
+    body:`<h4>In 5 Schritten zur Lösung</h4>
+    <ol>
+      <li><b>Klammern auflösen</b> – Distributivgesetz anwenden: a·(b+c) = a·b + a·c</li>
+      <li><b>Zusammenfassen</b> – gleichartige Terme auf jeder Seite bündeln</li>
+      <li><b>Variablen sammeln</b> – durch Äquivalenzumformung x-Terme auf eine Seite bringen</li>
+      <li><b>Zahlen sammeln</b> – Zahlen auf die andere Seite bringen</li>
+      <li><b>Durch den Koeffizienten teilen</b> – x steht dann allein</li>
+    </ol>
+    <div class="formula">Merke: Was du auf einer Seite tust, musst du auf der anderen Seite genauso tun!</div>
+    <p><b>Probe:</b> Setze dein Ergebnis in die ursprüngliche Gleichung ein und prüfe, ob beide Seiten gleich sind.</p>
+    <p><b>Division wird als Bruch dargestellt:</b> Statt „x : 5" schreiben wir <span class="frac" style="color:var(--teal);"><span class="fnum">x</span><span class="fden">5</span></span>. Zum Lösen kannst du deine Antwort ebenfalls als Bruch eingeben (Button „Als Bruch eingeben").</p>`
+  },
+  {
+    ico:'💰', title:'Anwenden der Prozentgleichung',
+    body:`<h4>Die Prozentgleichung</h4>
+    <div class="formula">Grundwert (G) · Prozentsatz (p) = Prozentwert (W)</div>
+    <ul>
+      <li>Prozentwert gesucht: W = G · p : 100</li>
+      <li>Grundwert gesucht: G = W : p · 100</li>
+      <li>Prozentsatz gesucht: p = W : G · 100</li>
+    </ul>
+    <h4>Zunahme / Abnahme</h4>
+    <div class="formula">Neuer Wert = Alter Wert · (100 ± p) : 100</div>
+    <h4>Mehrere Rabatte nacheinander</h4>
+    <p>Jeder Rabatt wird immer vom <b>zuletzt berechneten</b> Preis abgezogen, nicht vom Ursprungspreis! Rechne Schritt für Schritt.</p>`
+  },
+  {
+    ico:'🔎', title:'Gleichungen aus einem Sachzusammenhang ableiten',
+    body:`<h4>So gehst du vor</h4>
+    <ol>
+      <li><b>Variable definieren</b> – Was genau ist gesucht? Lege x fest (z. B. „x = Alter von Tom").</li>
+      <li><b>Sachverhalt übersetzen</b> – Beschreibe jede Größe im Text mit einem Term (z. B. „5 Jahre älter" → x + 5).</li>
+      <li><b>Gleichung aufstellen</b> – Verbinde die Terme entsprechend der Aufgabenstellung.</li>
+      <li><b>Gleichung lösen</b> – Mit Äquivalenzumformungen nach x auflösen.</li>
+      <li><b>Ergebnis prüfen</b> – Passt die Lösung zum Sachzusammenhang? Antwortsatz formulieren!</li>
+    </ol>
+    <div class="formula">Tipp: Unterstreiche im Text alle Zahlen und Schlüsselwörter, bevor du die Gleichung aufstellst.</div>`
+  }
+];
+
+/* ============================================================
+   STATE
+   ============================================================ */
+function defaultRoomState(){ return {tier:0, tierProgress:0, completed:false}; }
+function defaultState(){
+  return {
+    playerName:'',
+    points:0,
+    rooms:{ gleichungen:defaultRoomState(), prozent:defaultRoomState(), sachaufgaben:defaultRoomState() },
+    badges:[],
+    stats:{correctTotal:0, wrongTotal:0, fastSolves:0, noHintStreak:0, hintsUsedTotal:0, battleWins:0, battleLosses:0},
+    finished:false,
+    verificationCode:null
+  };
+}
+const TEACHER_PASSWORD = 'Festung2026';
+let state = defaultState();
+let rt = {
+  screen:'loading',
+  currentRoom:null,
+  problem:null,
+  hintLevel:0,
+  wrongAttempts:0,
+  startTime:0,
+  toastQueue:[],
+  toastShowing:false,
+  battle:null,
+  endgame:null,
+  cardsFlipped:{},
+  answerMode:'decimal',
+  lastVariant:{},
+  teacherMode:false,
+  teacherRoom:'gleichungen',
+  teacherTier:0,
+  teacherProblem:null,
+  battleCat:'mix',
+  battleTimeLeft:60,
+  battleTimerInterval:null,
+  battleTurnStart:0
+};
+
+async function saveState(){
+  try{
+    await window.storage.set('rechenfestung_save', JSON.stringify(state), false);
+  }catch(e){ /* ignore */ }
+}
+async function loadState(){
+  try{
+    const res = await window.storage.get('rechenfestung_save', false);
+    if(res && res.value){
+      const loaded = JSON.parse(res.value);
+      state = Object.assign(defaultState(), loaded);
+      state.rooms = Object.assign({gleichungen:defaultRoomState(),prozent:defaultRoomState(),sachaufgaben:defaultRoomState()}, loaded.rooms||{});
+      state.stats = Object.assign(defaultState().stats, loaded.stats||{});
+    }
+  }catch(e){ /* no save yet */ }
+}
+
+/* ============================================================
+   BADGES / TOASTS
+   ============================================================ */
+function awardBadge(id){
+  if(state.badges.includes(id)) return;
+  state.badges.push(id);
+  const b = BADGES.find(x=>x.id===id);
+  if(b) queueToast(b.ico, 'Abzeichen freigeschaltet!', b.name);
+  saveState();
+}
+function checkBadges(){
+  if(state.stats.correctTotal>=1) awardBadge('starter');
+  if(state.stats.fastSolves>=1) awardBadge('blitz');
+  if(state.stats.noHintStreak>=5) awardBadge('nohint');
+  if(state.rooms.gleichungen.completed) awardBadge('gleichungsmeister');
+  if(state.rooms.prozent.completed) awardBadge('rabattkoenig');
+  if(state.rooms.sachaufgaben.completed) awardBadge('textdetektiv');
+  if(state.stats.battleWins>=1) awardBadge('duellant');
+  if(state.points>=200) awardBadge('punktejaeger');
+  if(state.rooms.gleichungen.tier>=4 || state.rooms.gleichungen.completed) awardBadge('bruchprofi');
+  if(state.finished) awardBadge('legende');
+}
+function queueToast(ico, title, sub){
+  rt.toastQueue.push({ico,title,sub});
+  processToastQueue();
+}
+function processToastQueue(){
+  if(rt.toastShowing || rt.toastQueue.length===0) return;
+  rt.toastShowing = true;
+  const t = rt.toastQueue.shift();
+  const el = document.createElement('div');
+  el.className='toast';
+  el.innerHTML = `<span class="ico">${t.ico}</span><div class="txt"><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></div>`;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.remove(); rt.toastShowing=false; processToastQueue(); }, 3100);
+}
+
+/* ============================================================
+   RENDER: ROOT DISPATCH
+   ============================================================ */
+const app = document.getElementById('app');
+function render(){
+  if(rt.screen!=='battleTurn') clearBattleTimer();
+  if(rt.screen==='loading') return renderLoading();
+  if(rt.screen==='start') return renderStart();
+  if(rt.screen==='hub') return renderHub();
+  if(rt.screen==='chamber') return renderChamber();
+  if(rt.screen==='cards') return renderCards();
+  if(rt.screen==='teacher') return renderTeacher();
+  if(rt.screen==='battleSetup') return renderBattleSetup();
+  if(rt.screen==='battlePass') return renderBattlePass();
+  if(rt.screen==='battleTurn') return renderBattleTurn();
+  if(rt.screen==='battleReveal') return renderBattleReveal();
+  if(rt.screen==='battleResult') return renderBattleResult();
+  if(rt.screen==='endgame') return renderEndgame();
+  if(rt.screen==='ending') return renderEnding();
+}
+
+function renderLoading(){
+  app.innerHTML = `<div class="loading-screen">
+    <div class="torch-loader"></div>
+    <div class="display" style="font-size:18px;color:var(--gold-bright);">Die Rechenfestung erwacht …</div>
+  </div>`;
+}
+
+/* ---------- START ---------- */
+function renderStart(){
+  app.innerHTML = `
+  <div class="panel start-hero">
+    <div class="eyebrow">Ein mathematisches Escape-Abenteuer</div>
+    <h1>🏰 Die Rechenfestung</h1>
+    <p class="lead">Tief in der Festung warten drei verschlossene Kammern. Nur wer Gleichungen und Prozentrechnung meistert, findet die Schlüssel und entkommt. Bist du bereit?</p>
+    <div class="name-input-wrap">
+      <input type="text" id="nameInput" class="name-field" placeholder="Dein Heldenname …" maxlength="18" value="${esc(state.playerName||'')}">
+    </div>
+    <button class="btn btn-primary" data-action="startGame">⚔️ Festung betreten</button>
+    <div class="rune-divider">✦</div>
+    <div class="feature-grid">
+      <div class="feature-card"><div class="ico">🔓</div><h4>3 Kammern</h4><p>Gleichungen, Prozentrechnung & Sachaufgaben – Stufe für Stufe freigeschaltet.</p></div>
+      <div class="feature-card"><div class="ico">💡</div><h4>Gestufte Hilfen</h4><p>Nie allein: Drei Hinweisstufen führen dich zur Lösung, ohne sie zu verraten.</p></div>
+      <div class="feature-card"><div class="ico">⚔️</div><h4>Battle-Modus</h4><p>Fordere einen Mitschüler heraus und kämpfe im Rechen-Duell um Punkte.</p></div>
+    </div>
+  </div>`;
+}
+
+/* ---------- HUB ---------- */
+function ringSVG(pct, color){
+  const r=34, c=2*Math.PI*r;
+  const off = c*(1-pct);
+  return `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${r}" fill="none" stroke="var(--bg-panel-light)" stroke-width="7"/>
+  <circle cx="40" cy="40" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>`;
+}
+function roomProgressFraction(roomKey){
+  const rs = state.rooms[roomKey];
+  const cfg = ROOMS[roomKey];
+  if(rs.completed) return 1;
+  let done=0;
+  for(let i=0;i<rs.tier;i++) done += cfg.need[i];
+  done += rs.tierProgress;
+  const total = cfg.need.reduce((a,b)=>a+b,0);
+  return Math.min(1, done/total);
+}
+function isRoomUnlocked(roomKey){
+  const idx = ROOM_KEYS.indexOf(roomKey);
+  if(idx===0) return true;
+  return true; // all three chambers open from the start; difficulty tiers unlock progressively within each
+}
+function renderHub(){
+  const overallDone = ROOM_KEYS.reduce((sum,k)=>sum+roomProgressFraction(k),0)/3;
+  const trueCompleted = ROOM_KEYS.every(k=>state.rooms[k].completed);
+  const allCompleted = trueCompleted || rt.teacherMode;
+  const keysCollected = ROOM_KEYS.filter(k=>state.rooms[k].completed).length;
+
+  const chambers = ROOM_KEYS.map(key=>{
+    const cfg = ROOMS[key];
+    const rs = state.rooms[key];
+    const pct = roomProgressFraction(key);
+    const dots = cfg.tierNames.map((n,i)=>{
+      let cls='tier-dot';
+      if(rs.completed || i<rs.tier) cls+=' done';
+      else if(i===rs.tier) cls+=' current';
+      return `<span class="${cls}" title="${esc(n)}"></span>`;
+    }).join('');
+    const tierLabel = rs.completed ? 'Kammer gemeistert – frei zum Üben!' : `Stufe ${rs.tier+1}/${cfg.tierNames.length} · ${esc(cfg.tierNames[rs.tier])}`;
+    return `<div class="panel chamber-card ${rs.completed?'completed':''}" data-action="enterRoom" data-room="${key}">
+      ${rs.completed?`<div class="key-chip">🗝️</div>`:''}
+      <div class="chamber-ring">${ringSVG(pct, cfg.color)}<span class="ico">${cfg.ico}</span></div>
+      <h3>${esc(cfg.name)}</h3>
+      <p class="sub">${esc(tierLabel)}</p>
+      <div class="tier-dots">${dots}</div>
+    </div>`;
+  }).join('');
+
+  const gate = allCompleted ? `
+    <div class="panel final-gate">
+      <div style="font-size:34px;">🚪✨</div>
+      <h3>Das Tor zur Schatzkammer ist offen!</h3>
+      <p>Du hast alle drei Schlüssel gesammelt. Bestehe die letzte Prüfung – eine Mischung aus allem, was du gelernt hast – und erhalte deine persönliche Festungs-Urkunde mit Bestätigungscode.</p>
+      <button class="btn btn-primary" data-action="startEndgame">🏆 Zur letzten Prüfung</button>
+    </div>` : `
+    <div class="panel final-gate" style="opacity:0.55; border-color:var(--border-rune);">
+      <div style="font-size:30px;">🔒</div>
+      <h3>Das Tor zur Schatzkammer</h3>
+      <p>Meistere alle drei Kammern vollständig, um hier die letzte Prüfung freizuschalten. Schlüssel gesammelt: ${keysCollected} / 3. Zur Belohnung wartet eine persönliche Urkunde mit Bestätigungscode!</p>
+    </div>`;
+
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="hub-title"><h2>Wähle eine Kammer</h2><p>Löse Aufgaben, sammle Schlüssel und entkomme der Festung.</p></div>
+  <div class="overall-progress">
+    <div class="bar-track"><div class="bar-fill" style="width:${Math.round(overallDone*100)}%"></div></div>
+    <div class="bar-label"><span>Fortschritt</span><span>${Math.round(overallDone*100)}%</span></div>
+  </div>
+  <div class="chamber-grid">${chambers}</div>
+  ${gate}
+  <div class="hub-actions">
+    <button class="btn btn-secondary" data-action="openCards">📖 Spickzettel</button>
+    <button class="btn btn-secondary" data-action="openBattleSetup">⚔️ Battle-Modus</button>
+    <button class="btn btn-ghost" data-action="openBadges">🏅 Abzeichen</button>
+  </div>`;
+}
+
+function topbarHTML(){
+  const initials = (state.playerName||'?').trim().charAt(0).toUpperCase() || '?';
+  return `<div class="topbar">
+    <div class="player">
+      <div class="player-badge">${esc(initials)}</div>
+      <div><div class="player-name">${esc(state.playerName||'Abenteurer')}${state.finished?' 👑':''}</div><div class="small muted">Rätsellöser·in</div></div>
+    </div>
+    <div class="row">
+      <div class="stat-pill"><span class="ico">💰</span>${state.points} Punkte</div>
+      <div class="stat-pill"><span class="ico">🗝️</span>${ROOM_KEYS.filter(k=>state.rooms[k].completed).length}/3</div>
+      <button class="icon-btn" data-action="goHub" title="Zur Übersicht">🗺️</button>
+      <button class="icon-btn ${rt.teacherMode?'active':''}" data-action="openTeacherGate" title="Lehrermodus">🎓</button>
+      <button class="icon-btn" data-action="openSettings" title="Einstellungen">⚙️</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- CHAMBER (problem solving) ---------- */
+function newProblemFor(roomKey){
+  const rs = state.rooms[roomKey];
+  const cfg = ROOMS[roomKey];
+  const tier = rs.completed ? 4 : rs.tier;
+  rt.problem = cfg.gen(tier);
+  rt.problem.roomKey = roomKey;
+  rt.problem.tier = tier;
+  rt.hintLevel = 0;
+  rt.wrongAttempts = 0;
+  rt.startTime = Date.now();
+}
+function enterRoom(roomKey){
+  rt.currentRoom = roomKey;
+  newProblemFor(roomKey);
+  rt.screen = 'chamber';
+  render();
+}
+function renderChamber(){
+  const key = rt.currentRoom;
+  const cfg = ROOMS[key];
+  const rs = state.rooms[key];
+  const p = rt.problem;
+  const need = cfg.need[p.tier];
+  const dots = Array.from({length:need}).map((_,i)=>`<span class="dot ${i<rs.tierProgress?'filled':''}"></span>`).join('');
+
+  const eqBlock = p.eq ? `<div class="equation-display mono">${p.eq}</div>` : '';
+  const promptBlock = `<div class="problem-prompt">${esc(p.prompt)}</div>`;
+
+  const hintsRendered = [];
+  for(let i=0;i<rt.hintLevel;i++){
+    hintsRendered.push(`<div class="hint-box"><span class="hn">Hinweis ${i+1}:</span>${esc(p.hints[i])}</div>`);
+  }
+
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="chamber-header">
+    <div class="title"><span class="ico">${cfg.ico}</span><div><h2>${esc(cfg.name)}</h2><div class="tier-label">${rs.completed?'Freies Training – Meister-Level':('Stufe '+(p.tier+1)+'/'+cfg.tierNames.length+' · '+esc(cfg.tierNames[p.tier]))}</div></div></div>
+    <div class="progress-mini">${dots}</div>
+  </div>
+  <div class="panel problem-panel">
+    <div class="problem-instr">${p.kind==='equation'?'Arbeitsauftrag: Äquivalenzumformung':(p.kind==='percent'?'Arbeitsauftrag: Prozentrechnung':'Arbeitsauftrag: Sachaufgabe')}</div>
+    ${promptBlock}
+    ${eqBlock}
+    ${answerInputHTML('answerField')}
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-primary" data-action="submitAnswer">Prüfen</button>
+    </div>
+    <div class="feedback-msg" id="feedbackMsg"></div>
+    ${hintsRendered.join('')}
+    <div class="hints-row">
+      <button class="hint-btn" data-action="showHint" data-lvl="0" ${rt.hintLevel>=1?'disabled':''}>💡 Hinweis 1</button>
+      <button class="hint-btn" data-action="showHint" data-lvl="1" ${rt.hintLevel>=2 || rt.hintLevel<1?'disabled':''}>💡 Hinweis 2</button>
+      <button class="hint-btn" data-action="showHint" data-lvl="2" ${rt.hintLevel>=3 || rt.hintLevel<2?'disabled':''}>💡 Hinweis 3</button>
+      <button class="hint-btn" data-action="openCardsFromChamber">📖 Wiederholungskarte</button>
+    </div>
+  </div>
+  <div class="chamber-footer">
+    <button class="btn btn-ghost" data-action="goHub">← Zurück zur Karte</button>
+    <button class="btn btn-secondary" data-action="skipProblem">Andere Aufgabe 🔀</button>
+  </div>`;
+
+  bindAnswerEnter('answerField', submitAnswer);
+  focusAnswerField('answerField');
+}
+function skipProblem(){ newProblemFor(rt.currentRoom); render(); }
+function showHint(lvl){
+  if(lvl===rt.hintLevel){
+    rt.hintLevel++;
+    state.stats.hintsUsedTotal++;
+    render();
+    focusAnswerField('answerField');
+  }
+}
+function submitAnswer(){
+  const userVal = readAnswerValue('answerField');
+  const p = rt.problem;
+  const fb = document.getElementById('feedbackMsg');
+  if(isCorrectAnswer(userVal, p.answer)){
+    markAnswerFields('answerField', 'correct');
+    const elapsed = (Date.now()-rt.startTime)/1000;
+    let pts = 10;
+    if(rt.hintLevel===0){ pts+=5; state.stats.noHintStreak++; } else { state.stats.noHintStreak=0; }
+    if(elapsed<15){ pts+=5; state.stats.fastSolves++; }
+    state.points += pts;
+    state.stats.correctTotal++;
+    fb.className='feedback-msg show ok';
+    fb.innerHTML = `✅ Richtig! +${pts} Rätselpunkte${rt.hintLevel===0?' <span class="muted">(Bonus: keine Hinweise!)</span>':''}`;
+
+    const key = rt.currentRoom;
+    const cfg = ROOMS[key];
+    const rs = state.rooms[key];
+    if(!rs.completed){
+      rs.tierProgress++;
+      const need = cfg.need[rs.tier];
+      if(rs.tierProgress>=need){
+        rs.tier++;
+        rs.tierProgress=0;
+        if(rs.tier>=cfg.need.length){
+          rs.completed = true;
+          checkBadges();
+          saveState();
+          setTimeout(()=>showUnlockOverlay('room', key), 400);
+          return;
+        } else {
+          checkBadges();
+          saveState();
+          setTimeout(()=>showUnlockOverlay('tier', key), 400);
+          return;
+        }
+      }
+    }
+    checkBadges();
+    saveState();
+    setTimeout(()=>{ newProblemFor(rt.currentRoom); render(); }, 900);
+  } else {
+    markAnswerFields('answerField', 'wrong');
+    state.stats.wrongTotal++; state.stats.noHintStreak=0;
+    rt.wrongAttempts++;
+    fb.className='feedback-msg show bad';
+    fb.innerHTML = `❌ Noch nicht ganz richtig. Versuch's nochmal${rt.wrongAttempts>=2 && rt.hintLevel<3 ? ' oder hol dir einen Hinweis!' : '!'}`;
+    if(rt.wrongAttempts===2 && rt.hintLevel===0){ showHint(0); return; }
+    saveState();
+  }
+}
+function showUnlockOverlay(type, roomKey){
+  const cfg = ROOMS[roomKey];
+  const overlay = document.createElement('div');
+  overlay.className='lock-overlay-full';
+  if(type==='room'){
+    overlay.innerHTML = `<div class="key-fly">🗝️</div><h3>Kammer gemeistert!</h3><p>Du hast „${esc(cfg.name)}" vollständig bezwungen und einen Schlüssel erhalten.</p><button class="btn btn-primary" data-action="closeOverlayHub">Weiter</button>`;
+  } else {
+    overlay.innerHTML = `<div class="lock-dial">${lockSVG()}</div><h3>Stufe freigeschaltet!</h3><p>Weiter geht's mit „${esc(cfg.tierNames[state.rooms[roomKey].tier])}".</p><button class="btn btn-primary" data-action="closeOverlayContinue">Weiter</button>`;
+  }
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e=>{
+    const act = e.target.closest('[data-action]');
+    if(!act) return;
+    overlay.remove();
+    if(act.dataset.action==='closeOverlayHub'){ rt.screen='hub'; render(); }
+    else { newProblemFor(rt.currentRoom); render(); }
+  });
+}
+function lockSVG(){
+  return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--gold-bright)" stroke-width="3" stroke-dasharray="6 6"/>
+  <circle cx="50" cy="50" r="30" fill="none" stroke="var(--gold)" stroke-width="4"/>
+  <circle cx="50" cy="50" r="4" fill="var(--gold-bright)"/></svg>`;
+}
+
+/* ---------- REPETITION CARDS ---------- */
+function openCards(){ rt.screen='cards'; rt.cardsFrom='hub'; render(); }
+function openCardsFromChamber(){ rt.screen='cards'; rt.cardsFrom='chamber'; render(); }
+function renderCards(){
+  const cards = CARD_CONTENT.map((c,i)=>`
+    <div class="flip-card ${rt.cardsFlipped[i]?'flipped':''}" data-action="flipCard" data-idx="${i}">
+      <div class="flip-inner">
+        <div class="flip-face flip-front"><div class="ico">${c.ico}</div><h4>${esc(c.title)}</h4><span>Antippen zum Umdrehen</span></div>
+        <div class="flip-face flip-back">${c.body}</div>
+      </div>
+    </div>`).join('');
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="hub-title"><h2>📖 Spickzettel der Festung</h2><p>Wiederholungskarten zu den wichtigsten Methoden.</p></div>
+  <div class="cards-grid">${cards}</div>
+  <div class="hub-actions"><button class="btn btn-secondary" data-action="closeCards">← Zurück</button></div>`;
+}
+function closeCards(){ rt.screen = rt.cardsFrom==='chamber' ? 'chamber' : 'hub'; render(); }
+
+/* ---------- BADGES SCREEN ---------- */
+function openBadges(){
+  const items = BADGES.map(b=>{
+    const earned = state.badges.includes(b.id);
+    return `<div class="badge-item ${earned?'earned':''}"><div class="bico">${b.ico}</div><div class="blabel">${esc(b.name)}</div></div>`;
+  }).join('');
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="hub-title"><h2>🏅 Deine Abzeichen</h2><p>${state.badges.length} / ${BADGES.length} freigeschaltet</p></div>
+  <div class="panel" style="padding:22px;"><div class="badge-shelf">${items}</div></div>
+  <div class="hub-actions"><button class="btn btn-secondary" data-action="goHub">← Zurück</button></div>`;
+}
+
+/* ---------- SETTINGS ---------- */
+function openSettings(){
+  const overlay = document.createElement('div');
+  overlay.className='modal-backdrop';
+  overlay.innerHTML = `<div class="panel modal-box">
+    <h3>⚙️ Einstellungen</h3>
+    <p>Spieler: <b>${esc(state.playerName)}</b><br>Punkte: ${state.points} · Abzeichen: ${state.badges.length}</p>
+    <div class="row" style="justify-content:center;">
+      <button class="btn btn-danger" data-action="resetProgress">Fortschritt zurücksetzen</button>
+      <button class="btn btn-secondary" data-action="closeModal">Schließen</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e=>{
+    if(e.target===overlay){ overlay.remove(); return; }
+    const act = e.target.closest('[data-action]');
+    if(!act) return;
+    if(act.dataset.action==='closeModal'){ overlay.remove(); }
+    if(act.dataset.action==='resetProgress'){
+      overlay.remove();
+      confirmReset();
+    }
+  });
+}
+function confirmReset(){
+  const overlay = document.createElement('div');
+  overlay.className='modal-backdrop';
+  overlay.innerHTML = `<div class="panel modal-box">
+    <h3>Wirklich zurücksetzen?</h3>
+    <p>Dein gesamter Fortschritt, alle Punkte und Abzeichen gehen unwiderruflich verloren.</p>
+    <div class="row" style="justify-content:center;">
+      <button class="btn btn-danger" data-action="confirmResetYes">Ja, zurücksetzen</button>
+      <button class="btn btn-secondary" data-action="closeModal">Abbrechen</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e=>{
+    if(e.target===overlay){ overlay.remove(); return; }
+    const act = e.target.closest('[data-action]');
+    if(!act) return;
+    if(act.dataset.action==='closeModal'){ overlay.remove(); }
+    if(act.dataset.action==='confirmResetYes'){
+      const name = state.playerName;
+      state = defaultState();
+      state.playerName = name;
+      saveState();
+      overlay.remove();
+      rt.screen='hub';
+      render();
+    }
+  });
+}
+
+/* ============================================================
+   TEACHER MODE (passwortgeschützt)
+   ============================================================ */
+function openTeacherGate(){
+  if(rt.teacherMode){ rt.screen='teacher'; render(); return; }
+  const overlay = document.createElement('div');
+  overlay.className='modal-backdrop';
+  overlay.innerHTML = `<div class="panel modal-box">
+    <h3>🎓 Lehrermodus</h3>
+    <p>Gib das Lehrer-Passwort ein, um Aufgaben aller Stufen mit vollständigem Lösungsweg durchzuklicken und die finale Prüfung jederzeit zu öffnen.</p>
+    <input type="password" id="teacherPwInput" class="name-field" placeholder="Passwort" style="margin-bottom:14px;" autocomplete="off">
+    <div class="row" style="justify-content:center;">
+      <button class="btn btn-primary" data-action="submitTeacherPw">Bestätigen</button>
+      <button class="btn btn-secondary" data-action="closeModal">Abbrechen</button>
+    </div>
+    <p class="small" id="teacherPwError" style="margin-top:10px; color:var(--red); min-height:16px;"></p>
+  </div>`;
+  document.body.appendChild(overlay);
+  const submit = ()=>{
+    const val = document.getElementById('teacherPwInput').value;
+    if(val === TEACHER_PASSWORD){
+      rt.teacherMode = true;
+      overlay.remove();
+      rt.screen='teacher';
+      rt.teacherProblem = null;
+      render();
+    } else {
+      document.getElementById('teacherPwError').textContent = 'Falsches Passwort. Bitte erneut versuchen.';
+    }
+  };
+  overlay.addEventListener('click', e=>{
+    if(e.target===overlay){ overlay.remove(); return; }
+    const act = e.target.closest('[data-action]');
+    if(!act) return;
+    if(act.dataset.action==='closeModal'){ overlay.remove(); }
+    if(act.dataset.action==='submitTeacherPw'){ submit(); }
+  });
+  const pwField = overlay.querySelector('#teacherPwInput');
+  pwField.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  pwField.focus();
+}
+function exitTeacherMode(){
+  rt.teacherMode = false;
+  rt.screen = 'hub';
+  render();
+}
+function teacherSetRoom(roomKey){
+  rt.teacherRoom = roomKey;
+  rt.teacherTier = 0;
+  rt.teacherProblem = null;
+  render();
+}
+function teacherSetTier(tierIdx){
+  rt.teacherTier = tierIdx;
+  rt.teacherProblem = null;
+  render();
+}
+function teacherNextProblem(){
+  rt.teacherProblem = ROOMS[rt.teacherRoom].gen(rt.teacherTier);
+  render();
+}
+function renderTeacher(){
+  if(!rt.teacherMode){ rt.screen='start'; render(); return; }
+  const cfg = ROOMS[rt.teacherRoom];
+  if(!rt.teacherProblem) rt.teacherProblem = cfg.gen(rt.teacherTier);
+  const p = rt.teacherProblem;
+  const roomButtons = ROOM_KEYS.map(k=>`<button class="btn ${k===rt.teacherRoom?'btn-primary':'btn-secondary'}" data-action="teacherSetRoom" data-room="${k}">${ROOMS[k].ico} ${esc(ROOMS[k].name)}</button>`).join('');
+  const tierButtons = cfg.tierNames.map((n,i)=>`<button class="btn ${i===rt.teacherTier?'btn-primary':'btn-secondary'} small" data-action="teacherSetTier" data-tier="${i}">Stufe ${i+1}</button>`).join('');
+  const solutionSteps = p.hints.map((h,i)=>`<div class="hint-box"><span class="hn">Schritt ${i+1}:</span>${esc(h)}</div>`).join('');
+  const answerDisplayStr = p.answerFrac && p.answerFrac.den!==1 ? `${p.answerFrac.num}/${p.answerFrac.den}` : fmtNum(p.answer);
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="hub-title"><h2>🎓 Lehrermodus</h2><p>Aufgaben mit vollständigem Lösungsweg durchklicken · finale Prüfung jederzeit verfügbar</p></div>
+  <div class="panel" style="padding:18px; margin-bottom:14px;">
+    <div class="row" style="margin-bottom:10px;">${roomButtons}</div>
+    <div class="row">${tierButtons}</div>
+  </div>
+  <div class="panel problem-panel">
+    <div class="problem-instr">${esc(cfg.name)} · Stufe ${rt.teacherTier+1}: ${esc(cfg.tierNames[rt.teacherTier])}</div>
+    <div class="problem-prompt">${esc(p.prompt)}</div>
+    ${p.eq ? `<div class="equation-display mono">${p.eq}</div>` : ''}
+    <div class="hint-box teacher-solution"><span class="hn">Lösung:</span> x = ${answerDisplayStr}</div>
+    ${solutionSteps}
+    <div class="hub-actions" style="margin-top:16px;">
+      <button class="btn btn-primary" data-action="teacherNextProblem">🔀 Neue Aufgabe dieser Stufe</button>
+    </div>
+  </div>
+  <div class="hub-actions">
+    <button class="btn btn-secondary" data-action="startEndgame">🏆 Finale Prüfung öffnen</button>
+    <button class="btn btn-ghost" data-action="exitTeacherMode">Lehrermodus verlassen</button>
+  </div>`;
+}
+
+/* ============================================================
+   ENDGAME (final gauntlet)
+   ============================================================ */
+function startEndgame(){
+  const pool = [];
+  ROOM_KEYS.forEach(k=>{
+    pool.push(Object.assign(ROOMS[k].gen(2), {roomKey:k}));
+    pool.push(Object.assign(ROOMS[k].gen(3), {roomKey:k}));
+    pool.push(Object.assign(ROOMS[k].gen(4), {roomKey:k}));
+  });
+  rt.endgame = {questions:pool, idx:0, correct:0, hintLevel:0, needCorrect:7};
+  rt.screen='endgame';
+  render();
+}
+function renderEndgame(){
+  const eg = rt.endgame;
+  if(eg.idx>=eg.questions.length){
+    if(eg.correct>=eg.needCorrect){
+      state.finished = true;
+      if(!state.verificationCode) state.verificationCode = genVerificationCode();
+      checkBadges();
+      saveState();
+      rt.screen='ending';
+      render();
+    } else {
+      app.innerHTML = `${topbarHTML()}
+      <div class="panel ending-panel">
+        <div class="big-ico">🌙</div>
+        <h2>Fast geschafft!</h2>
+        <p class="muted">Du hattest ${eg.correct} von ${eg.questions.length} Aufgaben richtig. Für den Sieg über die Festung brauchst du mindestens ${eg.needCorrect}. Versuch es gleich nochmal – du schaffst das!</p>
+        <div class="hub-actions">
+          <button class="btn btn-primary" data-action="startEndgame">🔁 Erneut versuchen</button>
+          <button class="btn btn-secondary" data-action="goHub">← Zurück zur Karte</button>
+        </div>
+      </div>`;
+    }
+    return;
+  }
+  const p = eg.questions[eg.idx];
+  const cfg = ROOMS[p.roomKey];
+  const hintsRendered = [];
+  for(let i=0;i<eg.hintLevel;i++) hintsRendered.push(`<div class="hint-box"><span class="hn">Hinweis ${i+1}:</span>${esc(p.hints[i])}</div>`);
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="chamber-header">
+    <div class="title"><span class="ico">🏆</span><div><h2>Die letzte Prüfung</h2><div class="tier-label">Aufgabe ${eg.idx+1} von ${eg.questions.length} · ${esc(cfg.name)}</div></div></div>
+  </div>
+  <div class="panel problem-panel">
+    <div class="problem-instr">Arbeitsauftrag: Löse die Aufgabe</div>
+    <div class="problem-prompt">${esc(p.prompt)}</div>
+    ${p.eq ? `<div class="equation-display mono">${p.eq}</div>` : ''}
+    ${answerInputHTML('answerField')}
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-primary" data-action="submitEndgame">Prüfen</button>
+    </div>
+    <div class="feedback-msg" id="feedbackMsg"></div>
+    ${hintsRendered.join('')}
+    <div class="hints-row">
+      <button class="hint-btn" data-action="showEndgameHint" data-lvl="0" ${eg.hintLevel>=1?'disabled':''}>💡 Hinweis 1</button>
+      <button class="hint-btn" data-action="showEndgameHint" data-lvl="1" ${eg.hintLevel>=2 || eg.hintLevel<1?'disabled':''}>💡 Hinweis 2</button>
+      <button class="hint-btn" data-action="showEndgameHint" data-lvl="2" ${eg.hintLevel>=3 || eg.hintLevel<2?'disabled':''}>💡 Hinweis 3</button>
+    </div>
+  </div>
+  <div class="row muted small" style="justify-content:center;">Richtig bisher: ${eg.correct} · Benötigt: ${eg.needCorrect} von ${eg.questions.length}</div>`;
+  bindAnswerEnter('answerField', submitEndgame);
+  focusAnswerField('answerField');
+}
+function showEndgameHint(lvl){
+  if(lvl===rt.endgame.hintLevel){ rt.endgame.hintLevel++; render(); focusAnswerField('answerField'); }
+}
+function submitEndgame(){
+  const eg = rt.endgame;
+  const userVal = readAnswerValue('answerField');
+  const p = eg.questions[eg.idx];
+  const fb = document.getElementById('feedbackMsg');
+  if(isCorrectAnswer(userVal, p.answer)){
+    eg.correct++;
+    fb.className='feedback-msg show ok'; fb.innerHTML='✅ Richtig!';
+    markAnswerFields('answerField', 'correct');
+  } else {
+    const answerText = p.answerFrac && p.answerFrac.den!==1 ? `${p.answerFrac.num}/${p.answerFrac.den}` : fmtNum(p.answer);
+    fb.className='feedback-msg show bad'; fb.innerHTML=`❌ Leider falsch. Die richtige Lösung war x = ${answerText}.`;
+    markAnswerFields('answerField', 'wrong');
+  }
+  const mode = rt.answerMode || 'decimal';
+  const ids = mode==='fraction' ? ['answerFieldNum','answerFieldDen'] : ['answerField'];
+  ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled=true; });
+  document.querySelectorAll('.hint-btn').forEach(b=>b.disabled=true);
+  setTimeout(()=>{ eg.idx++; eg.hintLevel=0; render(); }, 1600);
+}
+
+function genVerificationCode(){
+  const base = (state.playerName||'') + '-' + state.points + '-' + state.badges.length + '-' + Date.now();
+  let hash = 0;
+  for(let i=0;i<base.length;i++){ hash = (hash*31 + base.charCodeAt(i)) >>> 0; }
+  const code = hash.toString(36).toUpperCase().slice(0,6).padStart(6,'0');
+  return 'RF-' + code;
+}
+
+function renderEnding(){
+  const badgeItems = BADGES.map(b=>{
+    const earned = state.badges.includes(b.id);
+    return `<div class="badge-item ${earned?'earned':''}"><div class="bico">${b.ico}</div><div class="blabel">${esc(b.name)}</div></div>`;
+  }).join('');
+  const dateStr = new Date().toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'});
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="panel ending-panel certificate">
+    <div class="big-ico">🏆👑🏰</div>
+    <div class="eyebrow" style="margin-top:4px;">Urkunde der Rechenfestung</div>
+    <h2>Die Festung ist bezwungen!</h2>
+    <p class="muted">Hiermit wird bestätigt, dass<br><strong style="font-size:20px; color:var(--parchment); font-family:'Cinzel';">${esc(state.playerName)}</strong><br>alle drei Kammern gemeistert und die finale Prüfung der Rechenfestung erfolgreich bestanden hat.</p>
+    <p class="cert-sub">Ausgestellt am ${dateStr}</p>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num">${state.points}</div><div class="lab">Rätselpunkte</div></div>
+      <div class="stat-box"><div class="num">${state.stats.correctTotal}</div><div class="lab">Richtige Antworten</div></div>
+      <div class="stat-box"><div class="num">${state.badges.length}/${BADGES.length}</div><div class="lab">Abzeichen</div></div>
+      <div class="stat-box"><div class="num">${state.stats.battleWins}</div><div class="lab">Duell-Siege</div></div>
+    </div>
+    <div class="badge-shelf">${badgeItems}</div>
+    <p class="cert-sub" style="margin-top:18px;">Bestätigungscode – zeige ihn deiner Lehrkraft als Nachweis:</p>
+    <div class="cert-code">${esc(state.verificationCode||'—')}</div>
+    <div class="hub-actions" style="margin-top:24px;">
+      <button class="btn btn-primary" data-action="goHub">🗺️ Weiter üben</button>
+      <button class="btn btn-secondary" data-action="openBattleSetup">⚔️ Battle-Modus</button>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   BATTLE MODE (local hot-seat duel)
+   ============================================================ */
+function openBattleSetup(){ rt.screen='battleSetup'; render(); }
+function renderBattleSetup(){
+  app.innerHTML = `
+  ${topbarHTML()}
+  <div class="hub-title"><h2>⚔️ Battle-Modus</h2><p>Fordert euch gegenseitig heraus – wer löst schneller und richtiger?</p></div>
+  <div class="panel" style="padding:22px;">
+    <div class="battle-setup-grid">
+      <div><label class="small muted">Spieler 1</label><input type="text" id="p1name" class="name-field" placeholder="Name Spieler 1" style="margin-top:6px;"></div>
+      <div><label class="small muted">Spieler 2</label><input type="text" id="p2name" class="name-field" placeholder="Name Spieler 2" style="margin-top:6px;"></div>
+    </div>
+    <label class="small muted">Themenbereich</label>
+    <div class="row" style="margin:8px 0 16px;">
+      <button class="btn btn-secondary" data-action="pickCat" data-cat="gleichungen">∑ Gleichungen</button>
+      <button class="btn btn-secondary" data-action="pickCat" data-cat="prozent">% Prozent</button>
+      <button class="btn btn-secondary" data-action="pickCat" data-cat="sachaufgaben">📜 Sachaufgaben</button>
+      <button class="btn btn-secondary" data-action="pickCat" data-cat="mix">🎲 Gemischt</button>
+    </div>
+    <div id="catSelected" class="small muted">Ausgewählt: Gemischt</div>
+    <div class="row" style="margin-top:18px; justify-content:center;">
+      <button class="btn btn-primary" data-action="beginBattle">⚔️ Duell starten</button>
+      <button class="btn btn-ghost" data-action="goHub">Abbrechen</button>
+    </div>
+  </div>`;
+  if(!rt.battleCat) rt.battleCat='mix';
+}
+function pickCat(cat){
+  rt.battleCat = cat;
+  const labels = {mix:'Gemischt', gleichungen:'Gleichungen', prozent:'Prozent', sachaufgaben:'Sachaufgaben'};
+  document.getElementById('catSelected').textContent = 'Ausgewählt: ' + labels[cat];
+}
+function battleProblem(){
+  const cat = rt.battleCat||'mix';
+  const roomKey = cat==='mix' ? randChoice(['gleichungen','prozent','sachaufgaben']) : cat;
+  const tier = randInt(1,2);
+  return Object.assign(ROOMS[roomKey].gen(tier), {roomKey});
+}
+function beginBattle(){
+  const p1 = document.getElementById('p1name').value.trim() || 'Spieler 1';
+  const p2 = document.getElementById('p2name').value.trim() || 'Spieler 2';
+  rt.battle = {
+    p1:{name:p1, hp:100}, p2:{name:p2, hp:100},
+    round:1, maxRounds:8,
+    turn:'p1',
+    problem:battleProblem(),
+    results:{}, // {p1:{correct,time}, p2:{...}}
+  };
+  rt.screen='battlePass';
+  render();
+}
+function renderBattlePass(){
+  const b = rt.battle;
+  const activeName = b.turn==='p1' ? b.p1.name : b.p2.name;
+  app.invisible = false;
+  app.innerHTML = `
+  <div class="panel pass-screen">
+    <div class="ico">📱➡️</div>
+    <h3>Reiche das Gerät an ${esc(activeName)} weiter</h3>
+    <p>Runde ${b.round} von ${b.maxRounds} · Nur ${esc(activeName)} sollte jetzt auf den Bildschirm schauen!</p>
+    <button class="btn btn-primary" data-action="beginTurn">Ich bin ${esc(activeName)} – los geht's!</button>
+  </div>`;
+}
+function beginTurn(){
+  rt.battleTurnStart = Date.now();
+  rt.screen='battleTurn';
+  render();
+}
+function renderBattleTurn(){
+  const b = rt.battle;
+  const p = b.problem;
+  const activeName = b.turn==='p1' ? b.p1.name : b.p2.name;
+  app.innerHTML = `
+  <div class="battle-timer-wrap">
+    <div class="battle-timer-num" id="battleTimerNum">60s</div>
+    <div class="bar-track"><div class="bar-fill" id="battleTimerFill" style="width:100%"></div></div>
+  </div>
+  <div class="panel problem-panel">
+    <div class="problem-instr">⚔️ ${esc(activeName)} ist am Zug · Runde ${b.round}</div>
+    <div class="problem-prompt">${esc(p.prompt)}</div>
+    ${p.eq ? `<div class="equation-display mono">${p.eq}</div>` : ''}
+    ${answerInputHTML('answerField')}
+    <div class="row" style="margin-top:10px;">
+      <button class="btn btn-primary" data-action="submitBattleAnswer">Antwort abgeben</button>
+    </div>
+    <p class="small muted center" style="margin-top:14px;">Kein Hinweis in der Battle-Runde – du hast 60 Sekunden Zeit!</p>
+  </div>`;
+  bindAnswerEnter('answerField', submitBattleAnswer);
+  focusAnswerField('answerField');
+  startBattleTimer();
+}
+function clearBattleTimer(){
+  if(rt.battleTimerInterval){ clearInterval(rt.battleTimerInterval); rt.battleTimerInterval=null; }
+}
+function startBattleTimer(){
+  clearBattleTimer();
+  rt.battleTimeLeft = 60;
+  updateBattleTimerUI();
+  rt.battleTimerInterval = setInterval(()=>{
+    rt.battleTimeLeft--;
+    updateBattleTimerUI();
+    if(rt.battleTimeLeft<=0){
+      clearBattleTimer();
+      submitBattleAnswer(true);
+    }
+  }, 1000);
+}
+function updateBattleTimerUI(){
+  const fill = document.getElementById('battleTimerFill');
+  const num = document.getElementById('battleTimerNum');
+  if(!fill || !num) return;
+  const pct = Math.max(0, rt.battleTimeLeft/60*100);
+  fill.style.width = pct+'%';
+  fill.classList.toggle('danger', rt.battleTimeLeft<=10);
+  num.textContent = rt.battleTimeLeft + 's';
+  num.classList.toggle('danger', rt.battleTimeLeft<=10);
+}
+function submitBattleAnswer(timedOut){
+  clearBattleTimer();
+  const b = rt.battle;
+  let correct, elapsed;
+  if(timedOut===true){
+    correct = false;
+    elapsed = 60;
+  } else {
+    const userVal = readAnswerValue('answerField');
+    correct = isCorrectAnswer(userVal, b.problem.answer);
+    elapsed = Math.min(60, (Date.now()-rt.battleTurnStart)/1000);
+  }
+  b.results[b.turn] = {correct, elapsed};
+  if(b.turn==='p1'){
+    b.turn='p2';
+    rt.screen='battlePass';
+    render();
+  } else {
+    rt.screen='battleReveal';
+    render();
+  }
+}
+function renderBattleReveal(){
+  const b = rt.battle;
+  const r1 = b.results.p1, r2 = b.results.p2;
+  function dmgFor(r){
+    if(!r.correct) return 0;
+    let d = 15;
+    if(r.elapsed<10) d+=12; else if(r.elapsed<20) d+=6;
+    return d;
+  }
+  const d1 = dmgFor(r1), d2 = dmgFor(r2);
+  b.p2.hp = Math.max(0, b.p2.hp - d1);
+  b.p1.hp = Math.max(0, b.p1.hp - d2);
+  app.innerHTML = `
+  <div class="panel problem-panel">
+    <h3 class="center" style="margin-top:0;">Runde ${b.round} – Ergebnis</h3>
+    <div class="equation-display mono" style="font-size:16px;">${b.problem.eq || esc(b.problem.prompt.slice(0,80)+'…')}</div>
+    <p class="center small muted">Richtige Lösung: x = ${b.problem.answerFrac && b.problem.answerFrac.den!==1 ? (b.problem.answerFrac.num+'/'+b.problem.answerFrac.den) : fmtNum(b.problem.answer)}</p>
+    <div class="reveal-compare">
+      <div class="reveal-card ${r1.correct?'correct':'wrong'}">
+        <div class="name">${esc(b.p1.name)}</div>
+        <div class="val">${r1.correct?'✅ Richtig':'❌ Falsch'}</div>
+        <div class="small muted">${r1.elapsed.toFixed(1)}s</div>
+        <div class="dmg">${d1>0?`💥 ${d1} Schaden verursacht`:'Kein Schaden'}</div>
+      </div>
+      <div class="reveal-card ${r2.correct?'correct':'wrong'}">
+        <div class="name">${esc(b.p2.name)}</div>
+        <div class="val">${r2.correct?'✅ Richtig':'❌ Falsch'}</div>
+        <div class="small muted">${r2.elapsed.toFixed(1)}s</div>
+        <div class="dmg">${d2>0?`💥 ${d2} Schaden verursacht`:'Kein Schaden'}</div>
+      </div>
+    </div>
+    <div class="battle-vs">
+      <div class="side"><div class="small">${esc(b.p1.name)}</div><div class="hp-wrap"><div class="hp-bar-track"><div class="hp-bar-fill p1" style="width:${b.p1.hp}%"></div></div><div class="hp-label">${b.p1.hp} HP</div></div></div>
+      <div class="vs-badge">VS</div>
+      <div class="side"><div class="small">${esc(b.p2.name)}</div><div class="hp-wrap"><div class="hp-bar-track"><div class="hp-bar-fill p2" style="width:${b.p2.hp}%"></div></div><div class="hp-label">${b.p2.hp} HP</div></div></div>
+    </div>
+    <div class="hub-actions"><button class="btn btn-primary" data-action="nextBattleRound">Weiter</button></div>
+  </div>`;
+}
+function nextBattleRound(){
+  const b = rt.battle;
+  if(b.p1.hp<=0 || b.p2.hp<=0 || b.round>=b.maxRounds){
+    rt.screen='battleResult';
+    render();
+    return;
+  }
+  b.round++;
+  b.turn='p1';
+  b.problem = battleProblem();
+  b.results = {};
+  rt.screen='battlePass';
+  render();
+}
+function renderBattleResult(){
+  const b = rt.battle;
+  let winner;
+  if(b.p1.hp===b.p2.hp) winner=null;
+  else winner = b.p1.hp>b.p2.hp ? b.p1.name : b.p2.name;
+  if(winner!==null){
+    state.stats.battleWins++;
+    checkBadges();
+    saveState();
+  }
+  app.innerHTML = `
+  <div class="panel ending-panel">
+    <div class="big-ico">${winner?'🏆':'🤝'}</div>
+    <h2>${winner ? esc(winner)+' gewinnt das Duell!' : 'Unentschieden!'}</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="num">${b.p1.hp}</div><div class="lab">${esc(b.p1.name)} HP</div></div>
+      <div class="stat-box"><div class="num">${b.p2.hp}</div><div class="lab">${esc(b.p2.name)} HP</div></div>
+    </div>
+    <div class="hub-actions">
+      <button class="btn btn-primary" data-action="openBattleSetup">🔁 Neues Duell</button>
+      <button class="btn btn-secondary" data-action="goHub">🗺️ Zur Übersicht</button>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   NAVIGATION / EVENTS
+   ============================================================ */
+function goHub(){ rt.screen='hub'; render(); }
+function startGame(){
+  const name = document.getElementById('nameInput').value.trim();
+  state.playerName = name || 'Abenteurer';
+  saveState();
+  rt.screen='hub';
+  render();
+}
+function flipCard(idx){ rt.cardsFlipped[idx] = !rt.cardsFlipped[idx]; render(); }
+
+document.addEventListener('click', function(e){
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const action = el.dataset.action;
+  switch(action){
+    case 'startGame': startGame(); break;
+    case 'goHub': goHub(); break;
+    case 'enterRoom': enterRoom(el.dataset.room); break;
+    case 'submitAnswer': submitAnswer(); break;
+    case 'showHint': showHint(parseInt(el.dataset.lvl,10)); break;
+    case 'skipProblem': skipProblem(); break;
+    case 'openCards': openCards(); break;
+    case 'openCardsFromChamber': openCardsFromChamber(); break;
+    case 'closeCards': closeCards(); break;
+    case 'flipCard': flipCard(parseInt(el.dataset.idx,10)); break;
+    case 'openBadges': openBadges(); break;
+    case 'openSettings': openSettings(); break;
+    case 'startEndgame': startEndgame(); break;
+    case 'showEndgameHint': showEndgameHint(parseInt(el.dataset.lvl,10)); break;
+    case 'submitEndgame': submitEndgame(); break;
+    case 'openBattleSetup': openBattleSetup(); break;
+    case 'pickCat': pickCat(el.dataset.cat); break;
+    case 'beginBattle': beginBattle(); break;
+    case 'beginTurn': beginTurn(); break;
+    case 'submitBattleAnswer': submitBattleAnswer(); break;
+    case 'nextBattleRound': nextBattleRound(); break;
+    case 'toggleAnswerMode': toggleAnswerMode(); break;
+    case 'openTeacherGate': openTeacherGate(); break;
+    case 'teacherSetRoom': teacherSetRoom(el.dataset.room); break;
+    case 'teacherSetTier': teacherSetTier(parseInt(el.dataset.tier,10)); break;
+    case 'teacherNextProblem': teacherNextProblem(); break;
+    case 'exitTeacherMode': exitTeacherMode(); break;
+  }
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+(async function init(){
+  rt.screen='loading';
+  render();
+  await loadState();
+  rt.screen = state.playerName ? 'hub' : 'start';
+  render();
+})();
+</script>
+</body>
+</html>
